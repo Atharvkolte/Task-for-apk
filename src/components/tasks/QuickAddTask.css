@@ -1,0 +1,173 @@
+/* Todoist-style inline "Add task" form with a single Calendar trigger. */
+.quick-add {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-top: 4px;
+  border-radius: 12px;
+  background: transparent;
+  transition: background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+}
+
+.quick-add:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.quick-add.focused {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 10px 12px;
+}
+
+.quick-add.added {
+  animation: quickAddPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quick-add-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.quick-add-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--accent);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.quick-add:hover .quick-add-icon,
+.quick-add.focused .quick-add-icon {
+  transform: scale(1.12) rotate(90deg);
+}
+
+.quick-add input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.quick-add input[type="text"]::placeholder {
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.quick-add.focused input[type="text"]::placeholder {
+  color: #a4a4a4;
+}
+
+.quick-add-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.quick-add-actions .icon-btn.active {
+  background: #3a3a3a;
+  color: var(--text);
+}
+
+.quick-add-actions .icon-btn.set {
+  color: var(--blue-text);
+}
+
+.quick-add-popover-wrap {
+  margin-top: 4px;
+}
+
+.quick-add-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.quick-add-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.qa-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: #2f2f2f;
+  border: 1px solid var(--line);
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.qa-chip:hover {
+  color: var(--text);
+  background: #383838;
+}
+
+.qa-chip.active {
+  color: var(--blue-text);
+  background: rgba(11, 79, 122, 0.42);
+  border-color: var(--blue-text);
+}
+
+.qa-chip.clear {
+  background: transparent;
+  border-color: transparent;
+}
+
+.qa-chip.clear:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.quick-add-submit {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+@keyframes quickAddPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.985); }
+  100% { transform: scale(1); }
+}
+
+@media (max-width: 720px) {
+  .quick-add {
+    padding: 10px 8px;
+  }
+
+  .quick-add-main {
+    gap: 8px;
+  }
+
+  .quick-add input[type="text"] {
+    font-size: 16px;
+  }
+
+  .quick-add-actions .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .qa-chip {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
+  .quick-add-submit {
+    min-height: 44px;
+  }
+}

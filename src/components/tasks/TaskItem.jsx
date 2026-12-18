@@ -1,0 +1,231 @@
+// One task row: click row to open dropdown, live rename title as you type or press Enter.
+import { useEffect, useState } from "react";
+import { useTasks } from "../../context/TaskContext.jsx";
+import { StarIcon, AlertIcon, CalendarIcon, BellIcon, RepeatIcon, TrashIcon } from "../common/Icons.jsx";
+import ConfirmDialog from "../common/ConfirmDialog.jsx";
+import TaskDetails from "./TaskDetails.jsx";
+import CalendarPopover from "./CalendarPopover.jsx";
+import { isOverdue, formatDate } from "../../utils/date.js";
+import "./TaskItem.css";
+
+export default function TaskItem({ task }) {
+  const { toggleTask, updateTask, deleteTask } = useTasks();
+  const [open, setOpen] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(task.title || "");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const canDrag =
+    typeof window !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    navigator.maxTouchPoints === 0 &&
+    !window.matchMedia("(pointer: coarse)").matches;
+
+  useEffect(() => {
+    setTitleDraft(task.title || "");
+  }, [task.title]);
+
+  const overdue = isOverdue(task);
+  const hasSchedule = Boolean(task.dueDate || task.reminder || (task.repeat && task.repeat !== "none"));
+
+  const handleTitleChange = (e) => {
+    const nextVal = e.target.value;
+    setTitleDraft(nextVal);
+    if (nextVal.trim()) {
+      updateTask(task.id, { title: nextVal });
+    }
+  };
+
+  const commitTitle = () => {
+    const trimmed = titleDraft.trim();
+    if (!trimmed) {
+      setTitleDraft(task.title || "");
+      return;
+    }
+    if (trimmed !== task.title) {
+      updateTask(task.id, { title: trimmed });
+    } else {
+      setTitleDraft(trimmed);
+    }
+  };
+
+  const handleCloseDetails = () => {
+    commitTitle();
+    setOpen(false);
+  };
+
+  const handleDragStart = (e) => {
+    setDragging(true);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData(
+      "text/plain",
+      JSON.stringify({
+        taskId: task.id,
+        fromListId: task.listId,
+      })
+    );
+  };
+
+  const handleDragEnd = () => {
+    setDragging(false);
+  };
+
+  return (
+    <div
+      draggable={canDrag && !open && !calendarOpen && !confirmDeleteOpen}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      className={`task ${task.completed ? "completed" : ""} ${open ? "open" : ""} ${dragging ? "dragging" : ""}`}
+    >
+      <div
+        className="task-row"
+        onClick={() => {
+          if (open) {
+            handleCloseDetails();
+          } else {
+            setTitleDraft(task.title || "");
+            setOpen(true);
+          }
+        }}
+      >
+        <button
+          type="button"
+          className="check"
+          aria-label="Complete task"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleTask(task.id);
+          }}
+        />
+
+        {open ? (
+          <input
+            type="text"
+            className="task-inline-input"
+            value={titleDraft}
+            autoFocus
+            onClick={(e) => e.stopPropagation()}
+            onChange={handleTitleChange}
+            onBlur={commitTitle}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitTitle();
+                setOpen(false);
+              } else if (e.key === "Escape") {
+                setTitleDraft(task.title || "");
+                setOpen(false);
+              }
+            }}
+            aria-label="Rename task"
+          />
+        ) : (
+          <span className="task-title">{task.title}</span>
+        )}
+
+        <span className="badges">
+          {overdue && (
+            <span className="badge overdue" title="Overdue">
+              <AlertIcon /> Overdue
+            </span>
+          )}
+          {task.dueDate && !overdue && (
+            <span className="badge">
+              <CalendarIcon /> {formatDate(task.dueDate)}
+            </span>
+          )}
+          {task.reminder && (
+            <span className="badge">
+              <BellIcon />
+            </span>
+          )}
+          {task.repeat !== "none" && (
+            <span className="badge">
+              <RepeatIcon />
+            </span>
+          )}
+          {task.subtasks.length > 0 && (
+            <span className="badge">
+              {task.subtasks.filter((s) => s.done).length}/{task.subtasks.length}
+            </span>
+          )}
+        </span>
+
+        <div className="row-actions" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className={`row-cal-btn ${hasSchedule ? "set" : ""} ${calendarOpen ? "open" : ""}`}
+            aria-label="Schedule date"
+            title="Schedule date"
+            onClick={() => setCalendarOpen((prev) => !prev)}
+          >
+            <CalendarIcon />
+          </button>
+
+          <button
+            type="button"
+            className="row-delete-btn"
+            aria-label="Delete task"
+            title="Delete task"
+            onClick={() => {
+              setCalendarOpen(false);
+              setConfirmDeleteOpen(true);
+            }}
+          >
+            <TrashIcon />
+          </button>
+
+          <button
+            type="button"
+            className={`star ${task.starred ? "on" : ""}`}
+            aria-label="Star"
+            onClick={() => updateTask(task.id, { starred: !task.starred })}
+          >
+            <StarIcon />
+          </button>
+
+          {calendarOpen && (
+            <CalendarPopover
+              dueDate={task.dueDate || ""}
+              reminder={task.reminder || ""}
+              repeat={task.repeat || "none"}
+              onChangeDueDate={(val) => {
+                let nextReminder = task.reminder || "";
+                if (!val) {
+                  nextReminder = "";
+                } else if (nextReminder.includes("T")) {
+                  nextReminder = `${val}T${nextReminder.split("T")[1]}`;
+                }
+                updateTask(task.id, { dueDate: val, reminder: nextReminder, reminded: false });
+              }}
+              onChangeReminder={(val) =>
+                updateTask(task.id, {
+                  dueDate: task.dueDate || (val && val.includes("T") ? val.slice(0, 10) : ""),
+                  reminder: val,
+                  reminded: false,
+                })
+              }
+              onChangeRepeat={(val) => updateTask(task.id, { repeat: val })}
+              onClose={() => setCalendarOpen(false)}
+            />
+          )}
+        </div>
+      </div>
+
+      {open && <TaskDetails task={task} onClose={handleCloseDetails} />}
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="Delete task?"
+        message={`Are you sure you want to delete "${task.title || "this task"}"?`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={() => {
+          setConfirmDeleteOpen(false);
+          deleteTask(task.id);
+        }}
+      />
+    </div>
+  );
+}

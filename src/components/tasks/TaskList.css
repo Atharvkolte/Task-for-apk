@@ -1,0 +1,98 @@
+/* Collapsible completed tasks section */
+.completed-section {
+  margin-top: 10px;
+}
+
+.done-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 6px 8px;
+}
+
+.done-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 8px;
+  margin-left: -8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+
+.done-toggle:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.done-toggle:active {
+  transform: scale(0.98);
+}
+
+.done-chev {
+  display: grid;
+  transform: rotate(-90deg);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.done-chev.open {
+  transform: rotate(0deg);
+}
+
+.delete-completed-btn {
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+
+.delete-completed-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.delete-completed-btn:active {
+  transform: scale(0.97);
+}
+
+/* Smooth expand/collapse animation for completed tasks */
+.completed-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.completed-collapse.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.completed-inner {
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .done-bar {
+    padding: 4px 0;
+  }
+
+  .done-toggle {
+    min-height: 40px;
+    padding: 8px 10px;
+    margin-left: 0;
+  }
+
+  .delete-completed-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+}

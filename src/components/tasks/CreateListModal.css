@@ -1,0 +1,103 @@
+.list-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 1000;
+  animation: modalFadeIn 0.16s ease;
+}
+
+.list-modal-card {
+  width: 100%;
+  max-width: 390px;
+  background: #232323;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: modalPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.list-modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.list-modal-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #353535;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 13px 14px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.list-modal-input::placeholder {
+  color: var(--muted);
+}
+
+.list-modal-input:focus {
+  background: #3a3a3a;
+  border-color: var(--blue-text);
+}
+
+.list-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.list-modal-btn {
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.list-modal-btn.cancel {
+  color: var(--blue-text);
+}
+
+.list-modal-btn.cancel:hover {
+  background: rgba(143, 211, 255, 0.1);
+}
+
+.list-modal-btn.done {
+  color: var(--blue-text);
+}
+
+.list-modal-btn.done:hover:not(:disabled) {
+  background: rgba(143, 211, 255, 0.1);
+}
+
+.list-modal-btn.done:disabled {
+  color: var(--muted);
+  opacity: 0.65;
+  cursor: default;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPopIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

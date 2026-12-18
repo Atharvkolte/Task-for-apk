@@ -1,0 +1,8 @@
+{
+  "appId": "com.taskly.personal",
+  "appName": "Taskly",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

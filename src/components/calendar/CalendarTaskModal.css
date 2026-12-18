@@ -1,0 +1,305 @@
+.cal-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 950;
+  animation: calModalFade 0.15s ease;
+}
+
+.cal-modal-card {
+  width: min(480px, 95vw);
+  background: #232323;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: calModalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cal-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cal-modal-list-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cal-modal-list-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.cal-modal-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-modal-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cal-modal-icon-btn:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.cal-modal-icon-btn.star-btn.on {
+  color: #f5b942;
+}
+
+.cal-modal-icon-btn.star-btn.on svg {
+  fill: #f5b942;
+}
+
+.cal-modal-icon-btn.danger-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cal-modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cal-modal-title-row .check {
+  display: grid;
+  place-items: center;
+  color: #1e1e1e;
+}
+
+.cal-modal-title-row .check.checked-state {
+  background: var(--muted);
+  border-color: var(--muted);
+}
+
+.cal-modal-title-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 600;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: 8px;
+  color: var(--text);
+  transition: background 0.14s ease;
+}
+
+.cal-modal-title-input:hover,
+.cal-modal-title-input:focus {
+  background: #2f2f2f;
+}
+
+.cal-modal-title-input.completed {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.cal-modal-schedule-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cal-modal-schedule-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #2d2d2d;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.cal-modal-schedule-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--blue-text);
+}
+
+.cal-modal-schedule-btn:hover,
+.cal-modal-schedule-btn.open {
+  background: #353535;
+  border-color: var(--blue-text);
+}
+
+.cal-modal-list-select {
+  background: #2d2d2d;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+.cal-modal-duration-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cal-modal-duration-field select {
+  min-width: 94px;
+  background: #2d2d2d;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+.cal-modal-popover-anchor {
+  position: relative;
+  width: 100%;
+  height: 0;
+}
+
+.cal-modal-popover-anchor .cal-popover {
+  left: 0;
+  right: auto;
+  top: 4px;
+}
+
+@media (max-width: 720px) {
+  .cal-modal-backdrop {
+    place-items: start center;
+    overflow-y: auto;
+    padding: max(12px, env(safe-area-inset-top)) 12px
+      max(12px, env(safe-area-inset-bottom));
+  }
+
+  .cal-modal-card {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .cal-modal-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .cal-modal-schedule-btn,
+  .cal-modal-list-select,
+  .cal-modal-duration-field select {
+    min-height: 44px;
+  }
+
+  .cal-modal-list-select,
+  .cal-modal-duration-field select,
+  .cal-modal-desc,
+  .cal-modal-subtask-form input {
+    font-size: 16px;
+  }
+
+  .cal-modal-schedule-btn {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+
+  .cal-modal-list-select,
+  .cal-modal-duration-field {
+    flex: 1;
+  }
+}
+
+.cal-modal-desc {
+  width: 100%;
+  background: #2d2d2d;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  color: var(--text);
+  resize: vertical;
+  outline: none;
+}
+
+.cal-modal-desc:focus {
+  border-color: var(--blue-text);
+}
+
+.cal-modal-subtasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cal-modal-subtask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.cal-modal-subtask.completed .check.small {
+  background: var(--muted);
+  border-color: var(--muted);
+}
+
+.cal-modal-subtask.completed span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.cal-modal-subtask-form input {
+  width: 100%;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.cal-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+@keyframes calModalFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes calModalPop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

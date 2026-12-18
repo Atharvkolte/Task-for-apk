@@ -1,0 +1,479 @@
+.streak-page {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 24px 44px;
+  background: var(--bg);
+}
+
+.streak-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Header */
+.streak-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.streak-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.streak-subtitle {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.streak-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.streak-view-switcher {
+  display: inline-flex;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.streak-view-btn {
+  padding: 6px 13px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.streak-view-btn:hover {
+  color: var(--text);
+}
+
+.streak-view-btn.active {
+  background: var(--blue);
+  color: var(--blue-text);
+}
+
+.streak-new-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: #38393b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 13.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: background 0.15s ease, transform 0.14s ease;
+}
+
+.streak-new-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.streak-new-btn:hover {
+  background: #444548;
+  transform: translateY(-1px);
+}
+
+/* Bento Analytics Row */
+.streak-bento-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bento-stat-card {
+  background: #232323;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bento-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bento-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.bento-stat-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue-text);
+}
+
+.bento-stat-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.bento-stat-unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.bento-progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #303030;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.bento-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue-text);
+  transition: width 0.25s ease;
+}
+
+/* Bento Habit Cards Grid */
+.streak-grid-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Week Matrix View */
+.streak-week-card {
+  background: #232323;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.streak-week-header,
+.streak-week-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.8fr) repeat(7, minmax(40px, 1fr)) 68px;
+  align-items: center;
+}
+
+.streak-week-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #1f1f1f;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.streak-week-col-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.streak-week-col-day.today .week-day-name {
+  color: var(--blue-text);
+}
+
+.streak-week-col-day.today .week-day-num {
+  background: var(--blue);
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-weight: 700;
+}
+
+.streak-week-col-score {
+  text-align: right;
+  font-weight: 600;
+}
+
+.streak-week-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.streak-week-row {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.12s ease;
+}
+
+.streak-week-row:last-child {
+  border-bottom: none;
+}
+
+.streak-week-row:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.streak-week-habit-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+
+.habit-emoji.small {
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  border-radius: 9px;
+}
+
+.streak-week-habit-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.streak-week-habit-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.streak-week-habit-streak {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.streak-week-cell {
+  display: grid;
+  place-items: center;
+}
+
+.week-tick-box {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #2c2c2c;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: #161616;
+  transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.week-tick-box.today {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.week-tick-box:hover {
+  transform: scale(1.08);
+  border-color: var(--cell-color, var(--habit-color));
+}
+
+.week-tick-box.lvl-1,
+.week-tick-box.lvl-2,
+.week-tick-box.lvl-3 {
+  background: var(--cell-soft, color-mix(in srgb, var(--habit-color) 45%, #2c2c2c));
+  border-color: var(--cell-color, var(--habit-color));
+  color: var(--text);
+}
+
+.week-cell-num {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-tick-box.done {
+  background: var(--cell-color, var(--habit-color));
+  border-color: var(--cell-color, var(--habit-color));
+  color: #141414;
+}
+
+.streak-week-score {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Today Focus View */
+.streak-today-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 760px;
+}
+
+.streak-today-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #232323;
+  border: 1px solid var(--line);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.streak-today-row.timer-active {
+  border-color: var(--prog-color);
+  box-shadow: 0 0 0 1px var(--prog-soft);
+}
+
+.today-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.today-track {
+  height: 5px;
+}
+
+.streak-today-row:hover {
+  border-color: #444;
+}
+
+.streak-today-row.completed {
+  border-color: color-mix(in srgb, var(--habit-color) 45%, var(--line));
+}
+
+.today-big-check {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  display: grid;
+  place-items: center;
+  color: #161616;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.today-big-check:hover {
+  border-color: var(--habit-color);
+  transform: scale(1.07);
+}
+
+.today-big-check.checked {
+  background: var(--habit-color);
+  border-color: var(--habit-color);
+}
+
+.today-habit-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.today-habit-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.today-habit-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.streak-today-row.completed .today-habit-name {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.today-habit-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.today-habit-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Empty State */
+.streak-empty {
+  background: #232323;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 48px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.streak-empty-icon {
+  font-size: 36px;
+}
+
+.streak-empty h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.streak-empty p {
+  margin: 0 0 6px;
+  max-width: 420px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .streak-bento-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .streak-grid-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .streak-page {
+    padding: 18px 14px 32px;
+  }
+
+  .streak-week-card {
+    overflow-x: auto;
+  }
+
+  .streak-week-header,
+  .streak-week-row {
+    min-width: 560px;
+  }
+}

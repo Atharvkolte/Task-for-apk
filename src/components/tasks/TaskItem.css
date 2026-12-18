@@ -1,0 +1,214 @@
+/* One task row plus inline title edit, badges, calendar button, and star button. */
+.task {
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+
+.task[draggable="true"] .task-row {
+  cursor: grab;
+}
+
+.task[draggable="true"] .task-row:active {
+  cursor: grabbing;
+}
+
+.task.dragging {
+  opacity: 0.45;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+.task.open {
+  background: var(--surface);
+  border-radius: 10px;
+  border-bottom-color: transparent;
+  margin: 4px 0;
+}
+
+.task-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 8px;
+  cursor: pointer;
+}
+
+.completed .check {
+  background: var(--muted);
+  border-color: var(--muted);
+}
+
+.completed .task-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.task-title {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  border-radius: 5px;
+  cursor: text;
+}
+
+.task-title:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.task-inline-input {
+  flex: 1;
+  min-width: 0;
+  background: #353535;
+  color: var(--text);
+  border: 1px solid var(--blue-text);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: inherit;
+  outline: none;
+}
+
+.badges {
+  display: flex;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.badge.overdue {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.row-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.row-cal-btn {
+  color: var(--muted);
+  opacity: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.task-row:hover .row-cal-btn,
+.row-cal-btn.set,
+.row-cal-btn.open {
+  opacity: 1;
+}
+
+.row-cal-btn:hover,
+.row-cal-btn.open {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.row-cal-btn.set {
+  color: var(--blue-text);
+}
+
+.row-delete-btn {
+  color: var(--muted);
+  opacity: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.task-row:hover .row-delete-btn,
+.row-delete-btn:focus-visible {
+  opacity: 1;
+}
+
+.row-delete-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.star {
+  color: var(--muted);
+  opacity: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.task-row:hover .star,
+.star.on {
+  opacity: 1;
+}
+
+.star:hover {
+  transform: scale(1.15);
+}
+
+.star.on {
+  color: #f5b942;
+}
+
+.star.on svg {
+  fill: #f5b942;
+}
+
+@media (max-width: 720px) {
+  .task-row {
+    gap: 8px;
+    padding: 8px 4px;
+  }
+
+  .task-inline-input {
+    font-size: 16px;
+  }
+
+  .check {
+    position: relative;
+    padding: 11px;
+    margin: -11px -4px -11px -6px;
+    background-clip: content-box;
+    min-width: 40px;
+    min-height: 40px;
+    display: grid;
+    place-items: center;
+  }
+
+  .badges {
+    display: none;
+  }
+
+  .row-actions {
+    gap: 0;
+  }
+
+  .row-cal-btn,
+  .row-delete-btn,
+  .star {
+    opacity: 1;
+    width: 40px;
+    height: 40px;
+  }
+}

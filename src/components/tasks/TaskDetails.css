@@ -1,0 +1,86 @@
+/* Expanded task details: description, subtasks, and action bar. */
+.details {
+  padding: 4px 12px 12px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.details-desc-input {
+  width: 100%;
+  background: #303030;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  resize: vertical;
+  outline: none;
+}
+
+.details-desc-input:focus {
+  border-color: var(--blue-text);
+}
+
+.details-list-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.details-list-field select {
+  min-width: 0;
+  max-width: 65%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #303030;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+.subtask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.subtask.completed span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.subtask-add input {
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  outline: none;
+}
+
+.details-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+@media (max-width: 720px) {
+  .details {
+    padding-left: 12px;
+  }
+
+  .details-list-field select {
+    min-height: 44px;
+  }
+
+  .details-desc-input,
+  .subtask-add input {
+    font-size: 16px;
+  }
+}

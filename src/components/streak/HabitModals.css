@@ -1,0 +1,281 @@
+.habit-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 950;
+}
+
+.habit-modal-card {
+  width: min(470px, 95vw);
+  background: #232323;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.habit-modal-card.detail-card {
+  width: min(720px, 96vw);
+}
+
+.habit-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.habit-modal-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.habit-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.habit-detail-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn.danger-hover:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.habit-modal-title-input {
+  font-size: 18px;
+  font-weight: 500;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+
+.habit-modal-title-input:focus {
+  border-bottom-color: var(--blue-text);
+}
+
+.habit-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.habit-form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.habit-emoji-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.habit-emoji-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #2c2c2c;
+  border: 1px solid var(--line);
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.habit-emoji-btn:hover {
+  transform: scale(1.08);
+  background: #353535;
+}
+
+.habit-emoji-btn.active {
+  background: rgba(11, 79, 122, 0.45);
+  border-color: var(--blue-text);
+}
+
+.habit-color-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.habit-color-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: transform 0.12s ease, box-shadow 0.14s ease;
+}
+
+.habit-color-swatch:hover {
+  transform: scale(1.1);
+}
+
+.habit-color-swatch.active {
+  box-shadow: 0 0 0 2px #232323, 0 0 0 4px #ececec;
+}
+
+.habit-type-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.habit-type-btn {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #2c2c2c;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.habit-type-btn:hover {
+  color: var(--text);
+}
+
+.habit-type-btn.active {
+  background: rgba(11, 79, 122, 0.45);
+  border-color: var(--blue-text);
+  color: var(--blue-text);
+  font-weight: 600;
+}
+
+.habit-target-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 10px;
+}
+
+.habit-target-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.habit-target-field label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.habit-target-field input {
+  background: #2c2c2c;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+}
+
+.habit-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* Detail Modal */
+.habit-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.habit-stat-box {
+  background: #2a2a2a;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.stat-lbl {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.habit-detail-grid-wrap {
+  background: #1d1d1d;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.habit-tile.is-selected {
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.habit-journal-box {
+  background: #2a2a2a;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.habit-journal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.habit-journal-val-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.habit-journal-val-edit input {
+  width: 68px;
+  background: #202020;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 8px;
+  color: var(--text);
+}
+
+.habit-journal-box textarea {
+  width: 100%;
+  background: #202020;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  resize: vertical;
+}
+
+@media (max-width: 620px) {
+  .habit-detail-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
