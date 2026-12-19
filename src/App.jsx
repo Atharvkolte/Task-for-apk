@@ -8,12 +8,26 @@ import { APP_ROUTES, RouteLink, useRouter } from "./router/Router.jsx";
 import { useTasks } from "./context/TaskContext.jsx";
 import { useHabits } from "./context/HabitContext.jsx";
 
+const THEME_STORAGE_KEY = "taskly-theme";
+const THEMES = ["midnight", "lavender", "ocean", "forest", "sunset", "paper"];
+
 const MOBILE_MEDIA_QUERY = "(max-width: 720px)";
 
 export default function App() {
   const { tab, navigate } = useRouter();
   const { loading: tasksLoading, error: tasksError } = useTasks();
   const { loading: habitsLoading, error: habitsError } = useHabits();
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return THEMES.includes(saved) ? saved : "midnight";
+    } catch { return "midnight"; }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch { /* Storage can be unavailable in private mode. */ }
+  }, [theme]);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia("(min-width: 721px)").matches : true
   );
@@ -45,7 +59,7 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className="app" data-theme={theme}>
       {(tasksError || habitsError) && (
         <div role="alert" className="data-error-banner">
           {tasksError || habitsError}
@@ -54,6 +68,8 @@ export default function App() {
       <TopBar
         tab={tab}
         onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+        theme={theme}
+        onThemeChange={setTheme}
       />
       <nav className="mobile-primary-nav" aria-label="Primary sections">
         {APP_ROUTES.map((t) => (
