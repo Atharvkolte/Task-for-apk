@@ -8,7 +8,7 @@
 
 .details-desc-input {
   width: 100%;
-  background: #303030;
+  background: var(--field);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -37,7 +37,7 @@
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #303030;
+  background: var(--field);
   color: var(--text);
   color-scheme: dark;
 }

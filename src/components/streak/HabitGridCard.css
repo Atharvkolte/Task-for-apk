@@ -1,5 +1,5 @@
 .habit-card {
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 16px 18px;
@@ -172,7 +172,7 @@
 }
 
 .habit-step-btn:hover:not(:disabled) {
-  background: #353535;
+  background: var(--field);
   border-color: var(--habit-color);
 }
 
@@ -269,7 +269,7 @@
 .habit-progress-track {
   height: 6px;
   border-radius: 999px;
-  background: #2e2e2e;
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -319,7 +319,7 @@
   min-width: 0;
   min-height: 0;
   border-radius: 5px;
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid rgba(255, 255, 255, 0.04);
   display: grid;
   place-items: center;

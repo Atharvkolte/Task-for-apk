@@ -11,7 +11,7 @@
 
 .habit-modal-card {
   width: min(470px, 95vw);
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 20px 22px;
@@ -89,7 +89,7 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   font-size: 17px;
   display: grid;
@@ -99,7 +99,7 @@
 
 .habit-emoji-btn:hover {
   transform: scale(1.08);
-  background: #353535;
+  background: var(--field);
 }
 
 .habit-emoji-btn.active {
@@ -138,7 +138,7 @@
 .habit-type-btn {
   padding: 8px 10px;
   border-radius: 9px;
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   font-size: 13px;
   font-weight: 500;
@@ -175,7 +175,7 @@
 }
 
 .habit-target-field input {
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 10px;
@@ -197,7 +197,7 @@
 }
 
 .habit-stat-box {
-  background: #2a2a2a;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 10px 12px;
@@ -229,7 +229,7 @@
 }
 
 .habit-journal-box {
-  background: #2a2a2a;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px;
@@ -257,7 +257,7 @@
 
 .habit-journal-val-edit input {
   width: 68px;
-  background: #202020;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 7px;
   padding: 4px 8px;
@@ -266,7 +266,7 @@
 
 .habit-journal-box textarea {
   width: 100%;
-  background: #202020;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 10px;
