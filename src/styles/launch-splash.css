@@ -1,0 +1,52 @@
+.launch-splash {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 42%, #38304e 0%, #201e2c 46%, #171922 100%);
+  animation: launch-splash-enter 240ms ease-out both;
+}
+
+.launch-splash__video {
+  display: block;
+  width: min(88vw, 520px);
+  height: min(70dvh, 620px);
+  object-fit: contain;
+}
+
+.launch-splash__caption {
+  position: absolute;
+  bottom: max(12vh, calc(env(safe-area-inset-bottom) + 52px));
+  color: #fff;
+  font-size: clamp(24px, 6vw, 36px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 16px #0008;
+}
+
+.launch-splash__skip {
+  position: absolute;
+  top: max(16px, calc(env(safe-area-inset-top) + 12px));
+  right: max(16px, calc(env(safe-area-inset-right) + 16px));
+  min-width: 64px;
+  padding: 9px 14px;
+  border: 1px solid #ffffff50;
+  border-radius: 999px;
+  background: #17192280;
+  color: #fff;
+  font-size: 14px;
+}
+
+.launch-splash__skip:focus-visible { outline-color: #fff; }
+
+@keyframes launch-splash-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-splash { animation: none; }
+}

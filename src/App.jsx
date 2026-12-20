@@ -7,6 +7,7 @@ import useReminders from "./hooks/useReminders.js";
 import { APP_ROUTES, RouteLink, useRouter } from "./router/Router.jsx";
 import { useTasks } from "./context/TaskContext.jsx";
 import { useHabits } from "./context/HabitContext.jsx";
+import "./styles/launch-splash.css";
 
 const THEME_STORAGE_KEY = "taskly-theme";
 const THEMES = ["midnight", "lavender", "ocean", "forest", "sunset", "paper"];
@@ -17,6 +18,7 @@ export default function App() {
   const { tab, navigate } = useRouter();
   const { loading: tasksLoading, error: tasksError } = useTasks();
   const { loading: habitsLoading, error: habitsError } = useHabits();
+  const [showLaunchSplash, setShowLaunchSplash] = useState(true);
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
@@ -35,6 +37,13 @@ export default function App() {
     typeof window !== "undefined" ? window.matchMedia(MOBILE_MEDIA_QUERY).matches : false
   );
   useReminders();
+
+  useEffect(() => {
+    // Avoid leaving the app behind a splash screen if autoplay is blocked or
+    // the media file cannot be decoded on a device.
+    const timeout = window.setTimeout(() => setShowLaunchSplash(false), 12000);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -60,6 +69,24 @@ export default function App() {
 
   return (
     <div className="app" data-theme={theme}>
+      {showLaunchSplash && (
+        <div className="launch-splash" role="dialog" aria-label="Welcome to Taskly">
+          <video
+            className="launch-splash__video"
+            src="/media/welcome-animation.mp4"
+            autoPlay
+            muted
+            playsInline
+            onEnded={() => setShowLaunchSplash(false)}
+            onError={() => setShowLaunchSplash(false)}
+            aria-hidden="true"
+          />
+          <div className="launch-splash__caption" aria-hidden="true">Taskly</div>
+          <button className="launch-splash__skip" onClick={() => setShowLaunchSplash(false)}>
+            Skip
+          </button>
+        </div>
+      )}
       {(tasksError || habitsError) && (
         <div role="alert" className="data-error-banner">
           {tasksError || habitsError}
