@@ -235,6 +235,12 @@ export default function CalendarPopover({
     onChangeReminder?.(`${targetDate}T${hh24}:${nextMinute}`);
   };
 
+  const selectRepeat = (value) => {
+    if (value !== "none" && !dueDate) resetToCurrentMonth();
+    onChangeRepeat?.(value);
+    setActivePanel(null);
+  };
+
   const currentMonthCells = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
   const monthTitle = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, {
     month: "short",
@@ -421,10 +427,7 @@ export default function CalendarPopover({
                       role="option"
                       aria-selected={selected}
                       className={`cal-repeat-option ${selected ? "selected" : ""}`}
-                      onClick={() => {
-                        onChangeRepeat?.(o.value);
-                        setActivePanel(null);
-                      }}
+                      onClick={() => selectRepeat(o.value)}
                     >
                       <span>{o.label}</span>
                       {selected && <span className="cal-check">✓</span>}

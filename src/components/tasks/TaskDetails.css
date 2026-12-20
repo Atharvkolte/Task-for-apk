@@ -22,26 +22,6 @@
   border-color: var(--blue-text);
 }
 
-.details-list-field {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.details-list-field select {
-  min-width: 0;
-  max-width: 65%;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--field);
-  color: var(--text);
-  color-scheme: dark;
-}
-
 .subtask {
   display: flex;
   align-items: center;
@@ -73,10 +53,6 @@
 @media (max-width: 720px) {
   .details {
     padding-left: 12px;
-  }
-
-  .details-list-field select {
-    min-height: 44px;
   }
 
   .details-desc-input,

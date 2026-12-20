@@ -85,19 +85,30 @@ export default function CreateTaskPanel({
   const tomorrowStr = iso(addDays(new Date(), 1));
   const timeInfo = parseReminderTime(form.reminder);
 
-  const setDateQuick = (nextDate) => {
-    setForm((prev) => {
-      let nextReminder = prev.reminder;
-      if (!nextDate) {
-        nextReminder = "";
-      } else if (prev.startTime) {
-        nextReminder = `${nextDate}T${prev.startTime}`;
-      } else if (prev.reminder && prev.reminder.includes("T")) {
-        nextReminder = `${nextDate}T${prev.reminder.split("T")[1]}`;
-      }
-      return { ...prev, dueDate: nextDate, reminder: nextReminder };
-    });
+  const applyDate = (prev, nextDate) => {
+    let nextReminder = prev.reminder;
+    if (!nextDate) {
+      nextReminder = "";
+    } else if (prev.startTime) {
+      nextReminder = `${nextDate}T${prev.startTime}`;
+    } else if (prev.reminder && prev.reminder.includes("T")) {
+      nextReminder = `${nextDate}T${prev.reminder.split("T")[1]}`;
+    }
+    return {
+      ...prev,
+      dueDate: nextDate,
+      reminder: nextReminder,
+      repeat: nextDate ? prev.repeat : "none",
+    };
   };
+
+  const setDateQuick = (nextDate) => setForm((prev) => applyDate(prev, nextDate));
+
+  const changeRepeat = (value) =>
+    setForm((f) => {
+      const next = { ...f, repeat: value };
+      return value !== "none" && !f.dueDate ? applyDate(next, todayStr) : next;
+    });
 
   const handleStartTimeChange = (startVal) => {
     if (!startVal) {
@@ -253,7 +264,7 @@ export default function CreateTaskPanel({
                       reminder: val,
                     }));
                   }}
-                  onChangeRepeat={(val) => setForm((f) => ({ ...f, repeat: val }))}
+                  onChangeRepeat={changeRepeat}
                   onClose={() => setCalendarOpen(false)}
                 />
               )}
@@ -358,7 +369,7 @@ export default function CreateTaskPanel({
                 <select
                   id="create-task-repeat"
                   value={form.repeat}
-                  onChange={(e) => setForm((f) => ({ ...f, repeat: e.target.value }))}
+                  onChange={(e) => changeRepeat(e.target.value)}
                 >
                   {REPEAT_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>

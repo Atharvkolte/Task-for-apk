@@ -17,6 +17,15 @@ export default function QuickAddTask({ listId }) {
   const [justAdded, setJustAdded] = useState(false);
 
   const todayStr = todayISO();
+  const changeDate = (value) => {
+    setDueDate(value);
+    if (!value) setRepeat("none");
+  };
+  const changeRepeat = (value) => {
+    setRepeat(value);
+    if (value !== "none" && !dueDate) setDueDate(todayStr);
+  };
+
   const tomorrowStr = iso(addDays(new Date(), 1));
   const hasSchedule = Boolean(dueDate || reminder || repeat !== "none");
   const timeInfo = parseReminderTime(reminder);
@@ -88,12 +97,12 @@ export default function QuickAddTask({ listId }) {
             dueDate={dueDate}
             reminder={reminder}
             repeat={repeat}
-            onChangeDueDate={setDueDate}
+            onChangeDueDate={changeDate}
             onChangeReminder={(val) => {
               setReminder(val);
               if (val && !dueDate) setDueDate(val.slice(0, 10));
             }}
-            onChangeRepeat={setRepeat}
+            onChangeRepeat={changeRepeat}
             onClose={() => setCalendarOpen(false)}
           />
         </div>
@@ -105,14 +114,14 @@ export default function QuickAddTask({ listId }) {
             <button
               type="button"
               className={`qa-chip ${dueDate === todayStr ? "active" : ""}`}
-              onClick={() => setDueDate(dueDate === todayStr ? "" : todayStr)}
+              onClick={() => changeDate(dueDate === todayStr ? "" : todayStr)}
             >
               Today
             </button>
             <button
               type="button"
               className={`qa-chip ${dueDate === tomorrowStr ? "active" : ""}`}
-              onClick={() => setDueDate(dueDate === tomorrowStr ? "" : tomorrowStr)}
+              onClick={() => changeDate(dueDate === tomorrowStr ? "" : tomorrowStr)}
             >
               Tomorrow
             </button>

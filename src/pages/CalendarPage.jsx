@@ -19,6 +19,7 @@ import {
   HOURS,
   WEEKDAY_SHORT,
   computeTimedEventLayout,
+  expandRecurringTasks,
   formatDurationLabel,
   formatHourLabel,
   formatMinutesToDateTimeISO,
@@ -133,25 +134,10 @@ export default function CalendarPage({
     });
   }, [tasks, lists, visibleListIds, showCompleted]);
 
-  const scheduledTasks = useMemo(
-    () => filteredByListAndCompletion.filter((t) => Boolean(getTaskDateISO(t))),
-    [filteredByListAndCompletion]
-  );
-
   const unscheduledTasks = useMemo(
     () => filteredByListAndCompletion.filter((t) => !getTaskDateISO(t)),
     [filteredByListAndCompletion]
   );
-
-  const tasksByDate = useMemo(() => groupTasksByDate(scheduledTasks), [scheduledTasks]);
-
-  const taskDatesSet = useMemo(() => {
-    const set = new Set();
-    for (const [k, arr] of tasksByDate.entries()) {
-      if (arr.length > 0) set.add(k);
-    }
-    return set;
-  }, [tasksByDate]);
 
   const weekDays = useMemo(() => {
     const start = startOfWeek(anchorDate, 0);
@@ -164,6 +150,35 @@ export default function CalendarPage({
     () => buildCalendarMonth(anchorDate.getFullYear(), anchorDate.getMonth(), 0),
     [anchorDate]
   );
+
+  const recurrenceRange = useMemo(() => {
+    if (viewMode === "month") {
+      return { start: monthCells[0]?.iso || todayStr, days: monthCells.length };
+    }
+    if (viewMode === "week") {
+      return { start: iso(weekDays[0]), days: weekDays.length };
+    }
+    if (viewMode === "day") return { start: iso(anchorDate), days: 1 };
+    return { start: todayStr, days: 60 };
+  }, [viewMode, monthCells, weekDays, anchorDate, todayStr]);
+
+  const scheduledTasks = useMemo(() => {
+    const dated = filteredByListAndCompletion.filter((t) => Boolean(getTaskDateISO(t)));
+    return [
+      ...dated,
+      ...expandRecurringTasks(dated, recurrenceRange.start, recurrenceRange.days),
+    ];
+  }, [filteredByListAndCompletion, recurrenceRange]);
+
+  const tasksByDate = useMemo(() => groupTasksByDate(scheduledTasks), [scheduledTasks]);
+
+  const taskDatesSet = useMemo(() => {
+    const set = new Set();
+    for (const [k, arr] of tasksByDate.entries()) {
+      if (arr.length > 0) set.add(k);
+    }
+    return set;
+  }, [tasksByDate]);
 
   const shiftPeriod = (dir) => {
     setSwipeAnim(dir > 0 ? "next" : "prev");
@@ -594,9 +609,9 @@ export default function CalendarPage({
                     e.stopPropagation();
                     openAllDayCreateModal(dISO);
                   }}
-                  aria-label={`Add all-day task on ${dISO}`}
+                  aria-label={`Add task on ${dISO}`}
                 >
-                  + All day
+                  +
                 </button>
               </div>
             );
@@ -882,7 +897,7 @@ export default function CalendarPage({
                   .join(" ")}
                 onClick={() => {
                   setAnchorDate(cell.date);
-                  openAllDayCreateModal(cell.iso);
+                  setViewMode("week");
                 }}
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -899,16 +914,16 @@ export default function CalendarPage({
                     onClick={(e) => {
                       e.stopPropagation();
                       setAnchorDate(cell.date);
-                      setViewMode("day");
+                      setViewMode("week");
                     }}
-                    title="View day"
+                    title="View week"
                   >
                     {cell.day}
                   </button>
                   <button
                     type="button"
                     className="cal-month-add-btn"
-                    aria-label={`Add all-day task on ${cell.iso}`}
+                    aria-label={`Add task on ${cell.iso}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       openAllDayCreateModal(cell.iso);
@@ -921,12 +936,13 @@ export default function CalendarPage({
                 <button
                   type="button"
                   className="cal-month-allday-btn"
+                  aria-label={`Add task on ${cell.iso}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     openAllDayCreateModal(cell.iso);
                   }}
                 >
-                  + All day
+                  +
                 </button>
 
                 <div className="cal-month-events">
@@ -938,7 +954,7 @@ export default function CalendarPage({
                       onClick={(e) => {
                         e.stopPropagation();
                         setAnchorDate(cell.date);
-                        setViewMode("day");
+                        setViewMode("week");
                       }}
                     >
                       +{extraCount} more

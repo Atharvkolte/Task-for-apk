@@ -109,13 +109,11 @@ export const formatDate = (s) => {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 };
 
-// Next due date for a repeating task (starts from today if the old date is empty/past).
+// Next occurrence after a given date (pure: no "today" clamp, so callers can advance safely).
 export function nextDueDate(current, repeat) {
   const today = todayISO();
-  let base = new Date((current || today) + "T00:00");
-  if (Number.isNaN(base.getTime())) {
-    base = new Date(today + "T00:00");
-  }
+  const base = new Date((current || today) + "T00:00");
+  if (Number.isNaN(base.getTime())) return today;
 
   const step = {
     daily: () => base.setDate(base.getDate() + 1),
@@ -129,11 +127,7 @@ export function nextDueDate(current, repeat) {
   }[repeat];
 
   if (!step) return current || today;
-
   step();
-  while (iso(base) <= today && repeat === "daily") {
-    base.setDate(base.getDate() + 1);
-  }
   return iso(base);
 }
 

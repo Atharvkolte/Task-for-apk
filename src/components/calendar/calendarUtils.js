@@ -1,4 +1,12 @@
-import { parseISODate, parseReminderTime, getTaskDateISO, addMinutesToTime } from "../../utils/date.js";
+import {
+  addDays,
+  addMinutesToTime,
+  getTaskDateISO,
+  iso,
+  nextDueDate,
+  parseISODate,
+  parseReminderTime,
+} from "../../utils/date.js";
 
 export const LIST_COLORS = [
   { bg: "rgba(11, 79, 122, 0.52)", border: "#4da3e0", text: "#8fd3ff", dot: "#4da3e0" },
@@ -193,11 +201,43 @@ export function rescheduleTaskPatch(task, targetISO, targetHour = null, targetMi
   };
 }
 
+// shortcut: caps recurrence lookup at 500 steps, so very old daily tasks may miss far-future ranges;
+// upgrade to date math if that becomes a real case.
+export function expandRecurringTasks(tasks, rangeStartISO, rangeDays) {
+  const startDate = parseISODate(rangeStartISO);
+  if (!startDate) return [];
+  const rangeEndISO = iso(addDays(startDate, rangeDays));
+  const extra = [];
+
+  for (const task of tasks) {
+    if (!task.repeat || task.repeat === "none") continue;
+    let cursor = getTaskDateISO(task);
+    if (!cursor) continue;
+
+    for (let i = 0; i < 500; i++) {
+      const next = nextDueDate(cursor, task.repeat);
+      if (!next || next === cursor || next > rangeEndISO) break;
+      if (next >= rangeStartISO) {
+        const reminder = /^\d{4}-\d{2}-\d{2}/.test(task.reminder || "")
+          ? `${next}${task.reminder.slice(10)}`
+          : task.reminder;
+        extra.push({ ...task, dueDate: next, reminder: reminder || "" });
+      }
+      cursor = next;
+    }
+  }
+  return extra;
+}
+
 export function groupTasksByDate(tasks) {
   const map = new Map();
+  const seen = new Set();
   for (const t of tasks) {
     const dateISO = getTaskDateISO(t);
     if (!dateISO) continue;
+    const key = `${dateISO}|${t.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (!map.has(dateISO)) map.set(dateISO, []);
     map.get(dateISO).push(t);
   }

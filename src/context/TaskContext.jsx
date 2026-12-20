@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { TasklyWidget } from "../api/widgetPlugin.js";
 import { todoAPI } from "../api/api.js";
 import { taskFromApi, taskToApi } from "../api/normalize.js";
+import { todayISO } from "../utils/date.js";
 
 const TaskContext = createContext(null);
 export const useTasks = () => useContext(TaskContext);
@@ -103,7 +104,7 @@ export function TaskProvider({ children }) {
       listId,
       completed: Boolean(data.completed),
       starred: Boolean(data.starred),
-      dueDate: data.dueDate || null,
+      dueDate: data.dueDate || (data.repeat && data.repeat !== "none" ? todayISO() : null),
       startTime: startTime || null,
       endTime: endTime || null,
       reminder: data.reminder || null,
@@ -117,6 +118,13 @@ export function TaskProvider({ children }) {
   const updateTask = (id, changes) => {
     const existing = tasks.find((task) => task.id === id);
     const nextChanges = { ...changes };
+
+    if (
+      nextChanges.repeat && nextChanges.repeat !== "none" &&
+      !nextChanges.dueDate && existing && !existing.dueDate
+    ) {
+      nextChanges.dueDate = todayISO();
+    }
 
     if (
       ("startTime" in nextChanges || "endTime" in nextChanges) &&

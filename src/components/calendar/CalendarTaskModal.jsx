@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
-import { REPEAT_OPTIONS, formatDate, parseReminderTime } from "../../utils/date.js";
+import { REPEAT_OPTIONS, formatDate, parseReminderTime, todayISO } from "../../utils/date.js";
 import {
   CalendarIcon,
   CloseIcon,
@@ -68,7 +68,7 @@ export default function CalendarTaskModal({ taskId, onClose }) {
 
   const changeTaskDate = (date) => {
     if (!date) {
-      updateTask(task.id, { dueDate: "", startTime: null, endTime: null, reminder: "", reminded: false });
+      updateTask(task.id, { dueDate: "", startTime: null, endTime: null, reminder: "", reminded: false, repeat: "none" });
       return;
     }
     const reminder = task.reminder || "";
@@ -94,6 +94,11 @@ export default function CalendarTaskModal({ taskId, onClose }) {
       ...(reminderDate ? { dueDate: reminderDate } : {}),
       reminded: false,
     });
+  };
+
+  const changeTaskRepeat = (val) => {
+    const needsDate = val !== "none" && !task.dueDate;
+    updateTask(task.id, { repeat: val, ...(needsDate ? { dueDate: todayISO() } : {}) });
   };
 
   const handleAddSubtask = (e) => {
@@ -255,7 +260,7 @@ export default function CalendarTaskModal({ taskId, onClose }) {
                 repeat={task.repeat || "none"}
                 onChangeDueDate={changeTaskDate}
                 onChangeReminder={changeTaskReminder}
-                onChangeRepeat={(val) => updateTask(task.id, { repeat: val })}
+                onChangeRepeat={changeTaskRepeat}
                 onClose={() => setCalendarOpen(false)}
               />
             </div>
