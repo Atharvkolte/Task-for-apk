@@ -45,7 +45,7 @@
 }
 
 .cal-today-btn:hover {
-  background: #353535;
+  background: var(--field);
   border-color: #4a4a4a;
 }
 
@@ -783,7 +783,7 @@
   gap: 10px;
   padding: 9px 12px;
   border-radius: 10px;
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease;

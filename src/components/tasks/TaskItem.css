@@ -59,7 +59,7 @@
 .task-inline-input {
   flex: 1;
   min-width: 0;
-  background: #353535;
+  background: var(--field);
   color: var(--text);
   border: 1px solid var(--blue-text);
   border-radius: 6px;

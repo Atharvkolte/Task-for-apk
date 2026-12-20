@@ -1,6 +1,6 @@
 /* Reset, global element defaults and the app shell. */
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; }
+body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; transition: background-color .35s ease, color .35s ease; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; }
 input, select, textarea { background: transparent; border: 0; outline: 0; }
@@ -16,12 +16,19 @@ input, select, textarea { font-size: 16px; }
   padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+  background: var(--bg);
+  color: var(--text);
+  transition: background-color .35s ease, color .35s ease;
 }
 .app-body {
   flex: 1;
   min-height: 0;
   display: flex;
   overflow: hidden;
+}
+.topbar, .sidebar, .main, .list-card, .cal-main, .streak-page, .mobile-primary-nav,
+.modal, .modal-card, .theme-picker {
+  transition: background-color .32s ease, color .32s ease, border-color .32s ease;
 }
 .coming-soon { padding: 40px; color: var(--muted); }
 

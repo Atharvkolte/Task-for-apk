@@ -12,7 +12,7 @@
 
 .panel.simple-panel {
   width: min(470px, 95vw);
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 20px 22px;
@@ -92,7 +92,7 @@
   gap: 6px;
   padding: 6px 11px;
   border-radius: 999px;
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   color: var(--text);
   font-size: 12.5px;
@@ -106,7 +106,7 @@
 }
 
 .quick-chip:hover {
-  background: #353535;
+  background: var(--field);
 }
 
 .quick-chip.active,
@@ -151,7 +151,7 @@
 }
 
 .panel-time-input {
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 5px 8px;
@@ -175,7 +175,7 @@
 .dur-chip {
   padding: 4px 8px;
   border-radius: 7px;
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   font-size: 11.5px;
   font-weight: 500;
@@ -185,7 +185,7 @@
 
 .dur-chip:hover {
   color: var(--text);
-  background: #353535;
+  background: var(--field);
 }
 
 .dur-chip.active {
@@ -220,7 +220,7 @@
 }
 
 .panel-list-select {
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 6px 10px;
@@ -267,7 +267,7 @@
 
 .panel-desc {
   width: 100%;
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 9px 12px;
@@ -296,7 +296,7 @@
 }
 
 .panel-repeat-wrap select {
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 5px 9px;

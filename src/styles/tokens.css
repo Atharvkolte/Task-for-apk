@@ -1,7 +1,15 @@
 /* Design tokens: colors and base font. */
-:root {
-  --bg: #1e1e1e; --side: #1a1a1a; --surface: #2a2a2a; --line: #343434;
-  --text: #ececec; --muted: #8b8b8b; --accent: #e5534b; --accent-soft: #3a2422;
-  --blue: #0b4f7a; --blue-text: #8fd3ff;
+:root, [data-theme="midnight"] {
+  color-scheme: dark;
+  --bg: #171922; --side: #14161e; --surface: #242735; --line: #343746;
+  --text: #f1f0f7; --muted: #a09fb0; --accent: #a78bfa; --accent-soft: #342b50;
+  --blue: #493c71; --blue-text: #d4c5ff; --card: #1e212d; --field: #292c39;
+  --hover: #303341; --on-accent: #211b31;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text); background: var(--bg);
 }
+[data-theme="lavender"] { color-scheme: dark; --bg:#201b2b;--side:#1a1623;--surface:#30283e;--line:#453a57;--text:#f4effb;--muted:#b0a5bf;--accent:#c4a7ff;--accent-soft:#3e3056;--blue:#584775;--blue-text:#e0cfff;--card:#282235;--field:#342b42;--hover:#3a3049;--on-accent:#291f36; }
+[data-theme="ocean"] { color-scheme: dark; --bg:#101f2b;--side:#0c1923;--surface:#1d3040;--line:#2c4353;--text:#eaf6fa;--muted:#94afbb;--accent:#55c4d8;--accent-soft:#1f3b49;--blue:#24556b;--blue-text:#a5edf5;--card:#162936;--field:#203543;--hover:#29404e;--on-accent:#10252c; }
+[data-theme="forest"] { color-scheme: dark; --bg:#17221d;--side:#111a15;--surface:#26352c;--line:#3a4b3e;--text:#eef5ef;--muted:#a0b1a3;--accent:#83c99b;--accent-soft:#263f30;--blue:#315b42;--blue-text:#bde8c9;--card:#1e2b23;--field:#29392f;--hover:#334438;--on-accent:#18271d; }
+[data-theme="sunset"] { color-scheme: dark; --bg:#28201e;--side:#201917;--surface:#3a2c29;--line:#53403a;--text:#fff2eb;--muted:#bda69d;--accent:#ff9b75;--accent-soft:#4b3029;--blue:#714735;--blue-text:#ffc2a8;--card:#302522;--field:#41312d;--hover:#493632;--on-accent:#351e17; }
+[data-theme="paper"] { color-scheme: light; --bg:#f3f0e9;--side:#eae6de;--surface:#fffdf8;--line:#ded9cf;--text:#302d38;--muted:#817d89;--accent:#7764cb;--accent-soft:#e9e4f8;--blue:#e5e0f4;--blue-text:#5e4aa8;--card:#fffdf8;--field:#f0ede6;--hover:#e6e1d8;--on-accent:#fff; }

@@ -14,10 +14,10 @@
 .create-btn {
   display: flex; align-items: center; gap: 10px; align-self: flex-start;
   padding: 14px 22px; margin-bottom: 18px; border-radius: 16px;
-  background: #38393b; box-shadow: 0 1px 4px #0006; white-space: nowrap;
+  background: var(--accent-soft); box-shadow: 0 1px 4px #0006; white-space: nowrap;
   transition: background 0.18s ease, transform 0.15s ease;
 }
-.create-btn:hover { background: #424345; transform: translateY(-1px); }
+.create-btn:hover { background: var(--hover); transform: translateY(-1px); }
 .create-btn:active { transform: scale(0.97); }
 
 /* Navigation items */
@@ -31,7 +31,7 @@
 .nav-item:active { transform: scale(0.985); }
 .nav-item.active { background: var(--blue); color: var(--blue-text); }
 .nav-item.list { border-radius: 10px; position: relative; }
-.nav-item.list.checked { background: rgba(11, 79, 122, 0.32); color: var(--text); }
+.nav-item.list.checked { background: var(--accent-soft); color: var(--text); }
 
 .list-name {
   flex: 1;

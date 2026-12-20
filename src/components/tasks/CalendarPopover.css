@@ -3,7 +3,7 @@
   right: 0;
   width: 430px;
   max-width: calc(100vw - 24px);
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 10px;
@@ -102,7 +102,7 @@
   width: 100%;
   padding: 6px 8px;
   border-radius: 8px;
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   color: var(--text);
   font-size: 12px;
@@ -113,7 +113,7 @@
 
 .cal-pill-btn:hover,
 .cal-pill-btn.open {
-  background: #353535;
+  background: var(--field);
 }
 
 .cal-pill-btn.has-val {
@@ -268,7 +268,7 @@
 }
 
 .cal-time-controls select {
-  background: #353535;
+  background: var(--field);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -295,7 +295,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--muted);
-  background: #2c2c2c;
+  background: var(--surface);
   cursor: pointer;
 }
 

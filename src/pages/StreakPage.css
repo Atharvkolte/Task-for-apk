@@ -75,7 +75,7 @@
   gap: 8px;
   padding: 9px 16px;
   border-radius: 12px;
-  background: #38393b;
+  background: var(--surface);
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: var(--text);
   font-weight: 600;
@@ -90,7 +90,7 @@
 }
 
 .streak-new-btn:hover {
-  background: #444548;
+  background: var(--hover);
   transform: translateY(-1px);
 }
 
@@ -102,7 +102,7 @@
 }
 
 .bento-stat-card {
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 14px 16px;
@@ -147,7 +147,7 @@
 .bento-progress-track {
   height: 4px;
   border-radius: 999px;
-  background: #303030;
+  background: var(--field);
   overflow: hidden;
   margin-top: 2px;
 }
@@ -169,7 +169,7 @@
 
 /* Week Matrix View */
 .streak-week-card {
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
@@ -185,7 +185,7 @@
 .streak-week-header {
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
-  background: #1f1f1f;
+  background: var(--card);
   font-size: 12px;
   color: var(--muted);
 }
@@ -278,7 +278,7 @@
   height: 30px;
   padding: 0 5px;
   border-radius: 8px;
-  background: #2c2c2c;
+  background: var(--surface);
   border: 1px solid var(--line);
   display: grid;
   place-items: center;
@@ -336,7 +336,7 @@
   gap: 10px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
@@ -426,7 +426,7 @@
 
 /* Empty State */
 .streak-empty {
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 48px 24px;

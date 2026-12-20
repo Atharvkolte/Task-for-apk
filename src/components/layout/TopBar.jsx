@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MenuIcon } from "../common/Icons.jsx";
+import { MenuIcon, PaletteIcon } from "../common/Icons.jsx";
 import { APP_ROUTES, RouteLink } from "../../router/Router.jsx";
 import "./TopBar.css";
 
@@ -31,10 +31,20 @@ function getISTParts() {
   };
 }
 
-export default function TopBar({ tab, onToggleSidebar }) {
+const THEMES = [
+  { id: "midnight", name: "Midnight", colors: ["#171922", "#242735", "#a78bfa"] },
+  { id: "lavender", name: "Lavender", colors: ["#201b2b", "#30283e", "#c4a7ff"] },
+  { id: "ocean", name: "Ocean", colors: ["#101f2b", "#1d3040", "#55c4d8"] },
+  { id: "forest", name: "Forest", colors: ["#17221d", "#26352c", "#83c99b"] },
+  { id: "sunset", name: "Sunset", colors: ["#28201e", "#3a2c29", "#ff9b75"] },
+  { id: "paper", name: "Paper", colors: ["#f3f0e9", "#fffdf8", "#7764cb"] },
+];
+
+export default function TopBar({ tab, onToggleSidebar, theme, onThemeChange }) {
   const currentLabel = APP_ROUTES.find((t) => t.id === tab)?.label || "";
   const hasSidebar = tab === "todo" || tab === "calendar";
   const [ist, setIst] = useState(getISTParts);
+  const [themePickerOpen, setThemePickerOpen] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -88,7 +98,23 @@ export default function TopBar({ tab, onToggleSidebar }) {
           </span>
           <span className="ist-badge">IST</span>
         </div>
-
+        <div className="theme-control">
+          <button className={`icon-btn theme-toggle ${themePickerOpen ? "set" : ""}`} type="button"
+            aria-label="Choose appearance" aria-expanded={themePickerOpen} aria-controls="theme-picker"
+            onClick={() => setThemePickerOpen((open) => !open)}>
+            <PaletteIcon />
+          </button>
+          {themePickerOpen && <section className="theme-picker" id="theme-picker" aria-label="Choose a theme">
+            <div className="theme-picker-heading"><div><strong>Your vibe</strong><span>Pick a color mood</span></div><span aria-hidden="true">✦</span></div>
+            <div className="theme-options">{THEMES.map((option) => <button key={option.id} type="button"
+              className={`theme-option ${theme === option.id ? "selected" : ""}`} onClick={() => onThemeChange(option.id)}
+              aria-pressed={theme === option.id}>
+              <span className="theme-swatch" style={{ "--swatch-bg": option.colors[0], "--swatch-surface": option.colors[1], "--swatch-accent": option.colors[2] }} aria-hidden="true"><i/><i/><i/></span>
+              <span>{option.name}</span>{theme === option.id && <span className="theme-check" aria-hidden="true">✓</span>}
+            </button>)}</div>
+            <p className="theme-picker-note">Your choice stays with you ✨</p>
+          </section>}
+        </div>
       </div>
     </header>
   );

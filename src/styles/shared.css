@@ -3,16 +3,16 @@
 
     /* Shared button styles */
     .icon-btn { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); transition: background 0.15s ease, color 0.15s ease; }
-    .icon-btn:hover { background: #3a3a3a; color: var(--text); }
+    .icon-btn:hover { background: var(--hover); color: var(--text); }
     .icon-btn.set { color: var(--blue-text); }
-    .primary-btn { background: var(--accent); color: #fff; padding: 8px 18px; border-radius: 8px; font-weight: 600; }
-    .primary-btn:disabled { background: #3a3a3a; color: var(--muted); cursor: default; }
+    .primary-btn { background: var(--accent); color: var(--on-accent); padding: 8px 18px; border-radius: 8px; font-weight: 600; }
+    .primary-btn:disabled { background: var(--hover); color: var(--muted); cursor: default; }
     .text-btn { padding: 8px 12px; border-radius: 8px; color: var(--muted); }
     .text-btn.danger:hover { color: var(--accent); }
 
     /* Shared form control styles */
     .picker label, .field label { color: var(--muted); font-size: 13px; width: 90px; }
-    .picker input, .picker select, .field input, .field select { background: #353535; padding: 8px 10px; border-radius: 8px; color-scheme: dark; }
+    .picker input, .picker select, .field input, .field select { background: var(--field); padding: 8px 10px; border-radius: 8px; color-scheme: inherit; }
 
     /* Shared task checkbox */
     .check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease; }

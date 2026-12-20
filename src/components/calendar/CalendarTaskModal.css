@@ -12,7 +12,7 @@
 
 .cal-modal-card {
   width: min(480px, 95vw);
-  background: #232323;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 20px;
@@ -112,7 +112,7 @@
 
 .cal-modal-title-input:hover,
 .cal-modal-title-input:focus {
-  background: #2f2f2f;
+  background: var(--field);
 }
 
 .cal-modal-title-input.completed {
@@ -134,7 +134,7 @@
   gap: 8px;
   padding: 7px 12px;
   border-radius: 8px;
-  background: #2d2d2d;
+  background: var(--surface);
   border: 1px solid var(--line);
   font-size: 13px;
   color: var(--text);
@@ -149,12 +149,12 @@
 
 .cal-modal-schedule-btn:hover,
 .cal-modal-schedule-btn.open {
-  background: #353535;
+  background: var(--field);
   border-color: var(--blue-text);
 }
 
 .cal-modal-list-select {
-  background: #2d2d2d;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 7px 10px;
@@ -173,7 +173,7 @@
 
 .cal-modal-duration-field select {
   min-width: 94px;
-  background: #2d2d2d;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 7px 10px;
@@ -241,7 +241,7 @@
 
 .cal-modal-desc {
   width: 100%;
-  background: #2d2d2d;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 9px 12px;

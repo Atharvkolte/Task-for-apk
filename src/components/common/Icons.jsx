@@ -17,3 +17,4 @@ export const TrashIcon = () => <Svg><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 
 export const CloseIcon = () => <Svg><path d="M6 6l12 12M18 6 6 18" /></Svg>;
 export const UserIcon = () => <Svg size={20}><circle cx="12" cy="8" r="4" /><path d="M4 20c1-4 4-6 8-6s7 2 8 6" /></Svg>;
 export const MenuIcon = () => <Svg size={20}><path d="M4 7h16M4 12h16M4 17h16" /></Svg>;
+export const PaletteIcon = () => <Svg><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.7-3.1 1.8 1.8 0 0 1 1.5-2.8H19a2 2 0 0 0 2-2A10 10 0 0 0 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/></Svg>;

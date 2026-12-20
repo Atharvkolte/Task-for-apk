@@ -107,14 +107,14 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
-  background: #2f2f2f;
+  background: var(--field);
   border: 1px solid var(--line);
   transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .qa-chip:hover {
   color: var(--text);
-  background: #383838;
+  background: var(--surface);
 }
 
 .qa-chip.active {
