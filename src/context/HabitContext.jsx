@@ -1,18 +1,38 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { habitAPI } from "../api/api.js";
 import { habitFromApi, habitToApi } from "../api/normalize.js";
-import { todayISO } from "../utils/date.js";
+import { TasklyWidget } from "../api/widgetPlugin.js";
+import { addDays, iso, todayISO } from "../utils/date.js";
+import { getHabitColor } from "../utils/habits.js";
 
 const HabitContext = createContext(null);
 export const useHabits = () => useContext(HabitContext);
+
+const round2 = (n) => Math.round(n * 100) / 100;
+
+// Must match HabitStore.applyOp() in the Android code.
+function applyWidgetOp(op, value, type, target) {
+  if (op.kind === "toggle") {
+    return type === "check" ? (value >= 1 ? 0 : 1) : (value > 0 ? 0 : target);
+  }
+  if (op.kind === "step") return Math.max(0, round2(value + Number(op.delta || 0)));
+  return value;
+}
 
 export function HabitProvider({ children }) {
   const [habits, setHabits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // --- widget bridge state ---
+  const habitsRef = useRef(habits);
+  habitsRef.current = habits;
+  const setLogRef = useRef(null);
+  const opAckRef = useRef([]); // widget actions applied here but not yet acknowledged
+  const [opTick, setOpTick] = useState(0);
+
   const refresh = useCallback(async () => {
-    
     const rows = await habitAPI.getHabits();
     setHabits(rows.map(habitFromApi));
   }, []);
@@ -34,6 +54,32 @@ export function HabitProvider({ children }) {
     })();
     return () => { active = false; };
   }, []);
+
+  // App -> widget: habits + logs (recent history only)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || loading) return;
+    const cutoff = iso(addDays(new Date(), -800));
+    const sent = [...opAckRef.current];
+    TasklyWidget.setHabits({
+      habits: habits.map((habit) => ({
+        id: String(habit.id),
+        name: habit.name,
+        emoji: habit.emoji || "",
+        color: getHabitColor(habit.color).hex,
+        type: habit.type,
+        target: habit.type === "check" ? 1 : Math.max(1, Number(habit.target) || 1),
+        unit: habit.unit || "",
+        logs: Object.fromEntries(
+          Object.entries(habit.logs || {}).filter(([date, value]) => date >= cutoff && Number(value) > 0)
+        ),
+      })),
+      ackOps: sent,
+    })
+      .then(() => {
+        opAckRef.current = opAckRef.current.filter((id) => !sent.includes(id));
+      })
+      .catch((syncError) => console.warn("Could not refresh the habit widget", syncError));
+  }, [habits, loading, opTick]);
 
   const report = async (operation, onSuccess) => {
     try {
@@ -78,6 +124,7 @@ export function HabitProvider({ children }) {
         ? { ...habit, logs: { ...habit.logs, [dateISO]: Number(entry.value) || 0 } }
         : habit));
     });
+  setLogRef.current = setHabitLog;
 
   const toggleHabitDay = (id, dateISO = todayISO()) => {
     const habit = habits.find((item) => item.id === id);
@@ -115,6 +162,56 @@ export function HabitProvider({ children }) {
         return { ...habit, notes };
       }));
     });
+
+  // Widget -> app: save ticks / +1 / timer minutes done on the home screen
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || loading) return;
+    let busy = false;
+
+    const applyWidgetOps = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const { ops = [] } = await TasklyWidget.getHabitOps();
+        const fresh = ops.filter((op) => !opAckRef.current.includes(op.id));
+        if (!fresh.length) return;
+
+        // One write per habit/day, computed from the latest saved value
+        const groups = new Map();
+        for (const op of fresh) {
+          const key = `${op.habitId}|${op.date}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(op);
+        }
+        for (const group of groups.values()) {
+          const habit = habitsRef.current.find((item) => String(item.id) === group[0].habitId);
+          if (habit) {
+            const target = habit.type === "check" ? 1 : Math.max(1, Number(habit.target) || 1);
+            let value = Number(habit.logs?.[group[0].date]) || 0;
+            for (const op of group) value = applyWidgetOp(op, value, habit.type, target);
+            await setLogRef.current(habit.id, group[0].date, value);
+          }
+          group.forEach((op) => opAckRef.current.push(op.id));
+        }
+        setOpTick((n) => n + 1); // fresh snapshot + acknowledgement
+      } catch (syncError) {
+        console.warn("Could not apply the habit widget update", syncError);
+      } finally {
+        busy = false;
+      }
+    };
+
+    applyWidgetOps();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") applyWidgetOps();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(applyWidgetOps, 2000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+  }, [loading]);
 
   return (
     <HabitContext.Provider value={{

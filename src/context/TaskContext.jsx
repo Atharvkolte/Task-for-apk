@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { TasklyWidget } from "../api/widgetPlugin.js";
 import { todoAPI } from "../api/api.js";
 import { taskFromApi, taskToApi } from "../api/normalize.js";
 
@@ -13,8 +15,16 @@ export function TaskProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // --- widget bridge state -------------------------------------------------
+  const tasksRef = useRef(tasks);
+  const listsRef = useRef(lists);
+  tasksRef.current = tasks;
+  listsRef.current = lists;
+  // Widget actions we already applied but the widget doesn't know yet (acked on next snapshot)
+  const widgetAckRef = useRef({ toggles: [], adds: [] });
+  const [widgetTick, setWidgetTick] = useState(0);
+
   const refresh = useCallback(async () => {
-    
     const [serverLists, serverTasks] = await Promise.all([todoAPI.getLists(), todoAPI.getTasks()]);
     setLists(serverLists.map(listFromApi));
     setTasks(serverTasks.map(taskFromApi));
@@ -41,6 +51,29 @@ export function TaskProvider({ children }) {
     })();
     return () => { active = false; };
   }, []);
+
+  // App -> widget: push lists + open tasks whenever anything changes
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || loading) return;
+    const sent = {
+      toggles: [...widgetAckRef.current.toggles],
+      adds: [...widgetAckRef.current.adds],
+    };
+    TasklyWidget.setTasks({
+      lists: lists.map(({ id, name }) => ({ id: String(id), name })),
+      tasks: tasks
+        .filter((task) => !task.completed)
+        .map(({ id, listId, title }) => ({ id: String(id), listId: String(listId), title })),
+      ackToggles: sent.toggles,
+      ackAdds: sent.adds,
+    })
+      .then(() => {
+        const ack = widgetAckRef.current;
+        ack.toggles = ack.toggles.filter((id) => !sent.toggles.includes(id));
+        ack.adds = ack.adds.filter((id) => !sent.adds.includes(id));
+      })
+      .catch((syncError) => console.warn("Could not refresh the Taskly widget", syncError));
+  }, [tasks, lists, loading, widgetTick]);
 
   const report = async (operation, onSuccess) => {
     try {
@@ -124,6 +157,51 @@ export function TaskProvider({ children }) {
       const updated = taskFromApi(row);
       setTasks((all) => all.map((task) => (task.id === id ? updated : task)));
     });
+
+  // Widget -> app: save whatever the user ticked / added on the home screen
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || loading) return;
+    let busy = false;
+
+    const applyWidgetActions = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const { toggles = [], adds = [] } = await TasklyWidget.getPending();
+        const ack = widgetAckRef.current;
+        const newAdds = adds.filter((item) => !ack.adds.includes(item.tempId));
+        const newToggles = toggles.filter((key) => !ack.toggles.includes(key));
+        if (!newAdds.length && !newToggles.length) return;
+
+        for (const item of newAdds) {
+          const list = listsRef.current.find((entry) => String(entry.id) === item.listId);
+          if (list) await addTask({ title: item.title, listId: list.id });
+          ack.adds.push(item.tempId);
+        }
+        for (const key of newToggles) {
+          const task = tasksRef.current.find((entry) => String(entry.id) === key);
+          if (task && !task.completed) await toggleTask(task.id);
+          ack.toggles.push(key);
+        }
+        setWidgetTick((n) => n + 1); // forces a fresh snapshot + ack
+      } catch (syncError) {
+        console.warn("Could not apply the widget task update", syncError);
+      } finally {
+        busy = false;
+      }
+    };
+
+    applyWidgetActions();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") applyWidgetActions();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(applyWidgetActions, 2000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+  }, [loading]);
 
   const addSubtask = (id, title) =>
     report(() => todoAPI.addSubtask(id, { title }), (subtask) => {

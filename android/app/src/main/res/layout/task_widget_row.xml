@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingStart="8dp">
+
+    <ImageView
+        android:id="@+id/widget_task_toggle"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="Mark complete"
+        android:scaleType="center"
+        android:src="@drawable/widget_circle" />
+
+    <TextView
+        android:id="@+id/widget_task_title"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="2"
+        android:paddingEnd="16dp"
+        android:textColor="#E8EAED"
+        android:textSize="16sp" />
+</LinearLayout>

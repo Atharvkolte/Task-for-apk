@@ -1,0 +1,1237 @@
+
+===== src/context/HabitContext.jsx =====
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { habitAPI } from "../api/api.js";
+import { habitFromApi, habitToApi } from "../api/normalize.js";
+import { todayISO } from "../utils/date.js";
+
+const HabitContext = createContext(null);
+export const useHabits = () => useContext(HabitContext);
+
+export function HabitProvider({ children }) {
+  const [habits, setHabits] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    
+    const rows = await habitAPI.getHabits();
+    setHabits(rows.map(habitFromApi));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setHabits([]);
+    setLoading(true);
+    setError("");
+    (async () => {
+      try {
+        const rows = await habitAPI.getHabits();
+        if (active) setHabits(rows.map(habitFromApi));
+      } catch (loadError) {
+        if (active) setError(loadError.message || "Could not load your habits");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const report = async (operation, onSuccess) => {
+    try {
+      setError("");
+      const result = await operation();
+      onSuccess?.(result);
+      return result;
+    } catch (operationError) {
+      setError(operationError.message || "The change could not be saved");
+      console.error("Habit API request failed", operationError);
+      return null;
+    }
+  };
+
+  const addHabit = (data) => {
+    const payload = habitToApi({
+      name: data.name.trim(),
+      emoji: data.emoji || "🔥",
+      color: data.color || "blue",
+      type: data.type || "check",
+      target: data.type === "check" ? 1 : Math.max(1, Number(data.target) || 1),
+      unit: data.unit || (data.type === "timer" ? "min" : "") || null,
+      schedule: data.schedule || "daily",
+    });
+    return report(() => habitAPI.createHabit(payload), (row) =>
+      setHabits((all) => [...all, habitFromApi(row)])
+    );
+  };
+
+  const updateHabit = (id, changes) =>
+    report(() => habitAPI.updateHabit(id, habitToApi(changes)), (row) => {
+      const updated = habitFromApi(row);
+      setHabits((all) => all.map((habit) => habit.id === id ? updated : habit));
+    });
+
+  const deleteHabit = (id) =>
+    report(() => habitAPI.deleteHabit(id), () => setHabits((all) => all.filter((habit) => habit.id !== id)));
+
+  const setHabitLog = (id, dateISO = todayISO(), value = 0) =>
+    report(() => habitAPI.setEntry(id, dateISO, Math.max(0, Number(value) || 0)), (entry) => {
+      setHabits((all) => all.map((habit) => habit.id === id
+        ? { ...habit, logs: { ...habit.logs, [dateISO]: Number(entry.value) || 0 } }
+        : habit));
+    });
+
+  const toggleHabitDay = (id, dateISO = todayISO()) => {
+    const habit = habits.find((item) => item.id === id);
+    if (!habit) return;
+    const target = habit.type === "check" ? 1 : Math.max(1, Number(habit.target) || 1);
+    const current = Number(habit.logs?.[dateISO]) || 0;
+    const value = habit.type === "check"
+      ? (current >= 1 ? 0 : 1)
+      : (current > 0 ? 0 : target);
+    return setHabitLog(id, dateISO, value);
+  };
+
+  const stepHabitCount = (id, delta, dateISO = todayISO()) => {
+    const habit = habits.find((item) => item.id === id);
+    if (!habit) return;
+    const current = Number(habit.logs?.[dateISO]) || 0;
+    const next = Math.max(0, Number((current + delta).toFixed(2)));
+    return setHabitLog(id, dateISO, next);
+  };
+
+  const addTimerSeconds = (id, seconds, dateISO = todayISO()) => {
+    const minutes = Number((Math.max(0, seconds) / 60).toFixed(2));
+    if (minutes <= 0) return 0;
+    stepHabitCount(id, minutes, dateISO);
+    return minutes;
+  };
+
+  const setHabitNote = (id, dateISO, text) =>
+    report(() => habitAPI.setNote(id, dateISO, text.trim() ? text : null), (entry) => {
+      setHabits((all) => all.map((habit) => {
+        if (habit.id !== id) return habit;
+        const notes = { ...habit.notes };
+        if (entry.note) notes[dateISO] = entry.note;
+        else delete notes[dateISO];
+        return { ...habit, notes };
+      }));
+    });
+
+  return (
+    <HabitContext.Provider value={{
+      habits, loading, error, refresh,
+      addHabit, updateHabit, deleteHabit, setHabitLog,
+      toggleHabitDay, stepHabitCount, addTimerSeconds, setHabitNote,
+    }}>
+      {children}
+    </HabitContext.Provider>
+  );
+}
+
+
+===== src/utils/habits.js =====
+import { addDays, iso, todayISO } from "./date.js";
+
+export const HABIT_COLORS = [
+  { id: "blue", label: "Sky Blue", hex: "#4da3e0", soft: "rgba(77, 163, 224, 0.2)" },
+  { id: "emerald", label: "Emerald", hex: "#36b37e", soft: "rgba(54, 179, 126, 0.2)" },
+  { id: "purple", label: "Lavender", hex: "#a855f7", soft: "rgba(168, 85, 247, 0.2)" },
+  { id: "amber", label: "Amber", hex: "#f59e0b", soft: "rgba(245, 158, 11, 0.2)" },
+  { id: "coral", label: "Coral", hex: "#e5534b", soft: "rgba(229, 83, 75, 0.2)" },
+  { id: "teal", label: "Teal", hex: "#2dd4bf", soft: "rgba(45, 212, 191, 0.2)" },
+];
+
+export const HABIT_EMOJIS = ["🔥", "💻", "📚", "💧", "🏃", "🧘", "✍️", "🥗", "🛌", "🎯"];
+
+export function getHabitColor(colorId) {
+  return HABIT_COLORS.find((c) => c.id === colorId) || HABIT_COLORS[0];
+}
+
+export function getHabitProgress(habit, dateISO) {
+  const raw = habit.logs?.[dateISO] || 0;
+  const target = habit.type === "check" ? 1 : Math.max(1, Number(habit.target) || 1);
+  const ratio = Math.min(1, raw / target);
+  const completed = raw >= target;
+  return { value: raw, target, ratio, completed };
+}
+
+export function getHeatLevel(ratio) {
+  if (ratio <= 0) return 0;
+  if (ratio < 0.35) return 1;
+  if (ratio < 0.7) return 2;
+  if (ratio < 1) return 3;
+  return 4;
+}
+
+const PROGRESS_STOPS = [
+  { at: 0.0, rgb: [77, 163, 224] }, // Sky Blue #4da3e0
+  { at: 0.35, rgb: [168, 85, 247] }, // Purple #a855f7
+  { at: 0.7, rgb: [245, 158, 11] }, // Amber #f59e0b
+  { at: 1.0, rgb: [54, 179, 126] }, // Emerald #36b37e
+];
+
+export function getProgressiveColor(ratio) {
+  const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
+  let lower = PROGRESS_STOPS[0];
+  let upper = PROGRESS_STOPS[PROGRESS_STOPS.length - 1];
+
+  for (let i = 0; i < PROGRESS_STOPS.length - 1; i++) {
+    if (clamped >= PROGRESS_STOPS[i].at && clamped <= PROGRESS_STOPS[i + 1].at) {
+      lower = PROGRESS_STOPS[i];
+      upper = PROGRESS_STOPS[i + 1];
+      break;
+    }
+  }
+
+  const span = upper.at - lower.at || 1;
+  const t = (clamped - lower.at) / span;
+  const r = Math.round(lower.rgb[0] + (upper.rgb[0] - lower.rgb[0]) * t);
+  const g = Math.round(lower.rgb[1] + (upper.rgb[1] - lower.rgb[1]) * t);
+  const b = Math.round(lower.rgb[2] + (upper.rgb[2] - lower.rgb[2]) * t);
+
+  return {
+    hex: `rgb(${r}, ${g}, ${b})`,
+    soft: `rgba(${r}, ${g}, ${b}, 0.22)`,
+    glow: `rgba(${r}, ${g}, ${b}, 0.35)`,
+  };
+}
+
+export function formatMinutesNumber(minutes) {
+  const val = Number(minutes) || 0;
+  if (val <= 0) return "0";
+  if (val < 0.1) return "0.1";
+  if (val < 10) return String(Number(val.toFixed(1)));
+  return String(Math.round(val));
+}
+
+export function formatCellValue(habit, value) {
+  if (!value || value <= 0) return "";
+  if (habit.type === "count") return String(Number(value.toFixed(1)));
+  if (habit.type === "timer") return formatMinutesNumber(value);
+  return "";
+}
+
+export function formatLoggedMinutes(minutes) {
+  const totalSec = Math.max(0, Math.round((Number(minutes) || 0) * 60));
+  if (totalSec === 0) return "0m";
+  if (totalSec < 60) return `${totalSec}s`;
+
+  const hours = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+
+  if (hours > 0) {
+    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  }
+  if (secs > 0 && mins < 10) {
+    return `${mins}m ${secs}s`;
+  }
+  return `${mins}m`;
+}
+
+export function computeHabitStreaks(habit) {
+  const today = new Date();
+  const todayStr = todayISO();
+  const yesterdayStr = iso(addDays(today, -1));
+
+  // Compute current streak (allowing today to still be in progress if yesterday was completed)
+  let current = 0;
+  const todayDone = getHabitProgress(habit, todayStr).completed;
+  let cursor = todayDone ? today : addDays(today, -1);
+
+  if (todayDone || getHabitProgress(habit, yesterdayStr).completed) {
+    for (let i = 0; i < 730; i++) {
+      const dISO = iso(cursor);
+      if (getHabitProgress(habit, dISO).completed) {
+        current++;
+        cursor = addDays(cursor, -1);
+      } else {
+        break;
+      }
+    }
+  }
+
+  // Compute longest streak and total completions across all logged dates
+  const completedDates = Object.keys(habit.logs || {})
+    .filter((d) => getHabitProgress(habit, d).completed)
+    .sort();
+
+  let best = 0;
+  let run = 0;
+  let prevDate = null;
+
+  for (const dStr of completedDates) {
+    const cur = new Date(`${dStr}T00:00:00`);
+    if (prevDate) {
+      const diffDays = Math.round((cur - prevDate) / 86400000);
+      if (diffDays === 1) {
+        run++;
+      } else {
+        run = 1;
+      }
+    } else {
+      run = 1;
+    }
+    if (run > best) best = run;
+    prevDate = cur;
+  }
+
+  // 30-day completion rate
+  let done30 = 0;
+  for (let i = 0; i < 30; i++) {
+    const dStr = iso(addDays(today, -i));
+    if (getHabitProgress(habit, dStr).completed) done30++;
+  }
+
+  return {
+    current,
+    best: Math.max(best, current),
+    total: completedDates.length,
+    rate30: Math.round((done30 / 30) * 100),
+  };
+}
+
+export function buildHeatmapColumns(weeksCount = 16) {
+  const today = new Date();
+  const totalDays = weeksCount * 7;
+  // Align columns Sunday -> Saturday ending on the current week's Saturday
+  const dayOfWeek = today.getDay(); // 0..6
+  const weekEnd = addDays(today, 6 - dayOfWeek);
+  const start = addDays(weekEnd, -(totalDays - 1));
+  const todayStr = iso(today);
+
+  const columns = [];
+  for (let w = 0; w < weeksCount; w++) {
+    const col = [];
+    for (let d = 0; d < 7; d++) {
+      const dateObj = addDays(start, w * 7 + d);
+      const dISO = iso(dateObj);
+      col.push({
+        iso: dISO,
+        date: dateObj,
+        isFuture: dISO > todayStr,
+        isToday: dISO === todayStr,
+      });
+    }
+    columns.push(col);
+  }
+  return columns;
+}
+
+export function getLastNDays(n = 7) {
+  const today = new Date();
+  const days = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = addDays(today, -i);
+    days.push({
+      date: d,
+      iso: iso(d),
+      short: d.toLocaleDateString(undefined, { weekday: "narrow" }),
+      dayLabel: d.toLocaleDateString(undefined, { weekday: "short" }),
+      num: d.getDate(),
+      isToday: i === 0,
+    });
+  }
+  return days;
+}
+
+export function createStarterHabits() {
+  const today = new Date();
+  const logsFromOffsets = (entries) => {
+    const out = {};
+    for (const [offset, val] of entries) {
+      out[iso(addDays(today, -offset))] = val;
+    }
+    return out;
+  };
+
+  return [
+    {
+      id: "habit-focus",
+      name: "Deep Work",
+      emoji: "💻",
+      color: "blue",
+      type: "timer",
+      target: 45,
+      unit: "min",
+      schedule: "daily",
+      logs: logsFromOffsets([
+        [1, 45],
+        [2, 50],
+        [3, 45],
+        [4, 30],
+        [5, 45],
+        [7, 45],
+        [8, 60],
+        [10, 45],
+        [11, 45],
+      ]),
+      notes: {},
+      createdAt: Date.now() - 86400000 * 14,
+    },
+    {
+      id: "habit-read",
+      name: "Read 20 pages",
+      emoji: "📚",
+      color: "emerald",
+      type: "count",
+      target: 20,
+      unit: "pages",
+      schedule: "daily",
+      logs: logsFromOffsets([
+        [0, 20],
+        [1, 20],
+        [2, 15],
+        [3, 20],
+        [4, 20],
+        [6, 20],
+        [7, 20],
+        [9, 10],
+        [12, 20],
+      ]),
+      notes: {},
+      createdAt: Date.now() - 86400000 * 14,
+    },
+    {
+      id: "habit-water",
+      name: "Morning Workout",
+      emoji: "🏃",
+      color: "amber",
+      type: "check",
+      target: 1,
+      unit: "",
+      schedule: "daily",
+      logs: logsFromOffsets([
+        [1, 1],
+        [2, 1],
+        [3, 1],
+        [5, 1],
+        [6, 1],
+        [8, 1],
+        [9, 1],
+      ]),
+      notes: {},
+      createdAt: Date.now() - 86400000 * 14,
+    },
+  ];
+}
+
+
+===== src/components/streak/HabitDetailModal.jsx =====
+import { useEffect, useMemo, useState } from "react";
+import { useHabits } from "../../context/HabitContext.jsx";
+import {
+  buildHeatmapColumns,
+  computeHabitStreaks,
+  formatCellValue,
+  getHabitColor,
+  getHabitProgress,
+  getHeatLevel,
+} from "../../utils/habits.js";
+import { formatDate, todayISO } from "../../utils/date.js";
+import { CloseIcon, TrashIcon } from "../common/Icons.jsx";
+import "./HabitModals.css";
+
+export default function HabitDetailModal({ habitId, onClose, onEdit, onRequestDelete }) {
+  const { habits, toggleHabitDay, setHabitNote, setHabitLog } = useHabits();
+  const habit = habits.find((h) => h.id === habitId);
+
+  const [selectedDate, setSelectedDate] = useState(todayISO);
+  const [noteDraft, setNoteDraft] = useState("");
+
+  useEffect(() => {
+    if (!habit) return;
+    setNoteDraft(habit.notes?.[selectedDate] || "");
+  }, [habit, selectedDate]);
+
+  useEffect(() => {
+    if (!habit) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [habit, onClose]);
+
+  const columns = useMemo(() => buildHeatmapColumns(20), []);
+  const streaks = useMemo(() => (habit ? computeHabitStreaks(habit) : null), [habit]);
+
+  if (!habit) return null;
+
+  const color = getHabitColor(habit.color);
+  const selectedProg = getHabitProgress(habit, selectedDate);
+
+  return (
+    <div
+      className="habit-modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${habit.name} analytics`}
+    >
+      <div
+        className="habit-modal-card detail-card"
+        style={{ "--habit-color": color.hex, "--habit-soft": color.soft }}
+      >
+        <div className="habit-modal-head">
+          <div className="habit-detail-title">
+            <span className="habit-emoji">{habit.emoji}</span>
+            <div>
+              <h2>{habit.name}</h2>
+              <span className="habit-sub">
+                {habit.type === "check"
+                  ? "Daily habit"
+                  : `Target: ${habit.target} ${habit.unit || ""}`}
+              </span>
+            </div>
+          </div>
+
+          <div className="habit-detail-top-actions">
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => {
+                onClose();
+                onEdit(habit);
+              }}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              className="icon-btn danger-hover"
+              aria-label="Delete habit"
+              onClick={() => {
+                onClose();
+                onRequestDelete(habit);
+              }}
+            >
+              <TrashIcon />
+            </button>
+            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+              <CloseIcon />
+            </button>
+          </div>
+        </div>
+
+        {/* Analytics Stats Row */}
+        <div className="habit-detail-stats">
+          <div className="habit-stat-box">
+            <span className="stat-val">🔥 {streaks.current}d</span>
+            <span className="stat-lbl">Current streak</span>
+          </div>
+          <div className="habit-stat-box">
+            <span className="stat-val">{streaks.best}d</span>
+            <span className="stat-lbl">Best streak</span>
+          </div>
+          <div className="habit-stat-box">
+            <span className="stat-val">{streaks.rate30}%</span>
+            <span className="stat-lbl">Last 30 days</span>
+          </div>
+          <div className="habit-stat-box">
+            <span className="stat-val">{streaks.total}</span>
+            <span className="stat-lbl">Total ticks</span>
+          </div>
+        </div>
+
+        {/* Extended Heatmap */}
+        <div className="habit-detail-grid-wrap">
+          <div className="habit-heatmap detail-heatmap">
+            {columns.map((col, cIdx) => (
+              <div key={cIdx} className="habit-heatmap-col">
+                {col.map((cell) => {
+                  if (cell.isFuture) {
+                    return <span key={cell.iso} className="habit-tile future" />;
+                  }
+                  const prog = getHabitProgress(habit, cell.iso);
+                  const level = getHeatLevel(prog.ratio);
+                  const cellNum = formatCellValue(habit, prog.value);
+                  return (
+                    <button
+                      key={cell.iso}
+                      type="button"
+                      className={`habit-tile lvl-${level} ${cell.isToday ? "is-today" : ""} ${
+                        selectedDate === cell.iso ? "is-selected" : ""
+                      }`}
+                      title={formatDate(cell.iso)}
+                      onClick={() => setSelectedDate(cell.iso)}
+                    >
+                      {cellNum && <span className="habit-tile-num">{cellNum}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Selected Day Backfill & Journal Reflection */}
+        <div className="habit-journal-box">
+          <div className="habit-journal-head">
+            <span>
+              {selectedDate === todayISO() ? "Today" : formatDate(selectedDate)} ·{" "}
+              {selectedProg.completed ? "Completed" : `${selectedProg.value}/${selectedProg.target}`}
+            </span>
+
+            {habit.type === "check" ? (
+              <button
+                type="button"
+                className="quick-chip active"
+                onClick={() => toggleHabitDay(habit.id, selectedDate)}
+              >
+                {selectedProg.completed ? "Unmark day" : "Mark completed"}
+              </button>
+            ) : (
+              <div className="habit-journal-val-edit">
+                <input
+                  type="number"
+                  min={0}
+                  max={999}
+                  value={selectedProg.value}
+                  onChange={(e) =>
+                    setHabitLog(habit.id, selectedDate, Math.max(0, Number(e.target.value)))
+                  }
+                  aria-label="Logged value"
+                />
+                <span>
+                  / {selectedProg.target} {habit.unit}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <textarea
+            rows={2}
+            placeholder="Write a quick reflection or journal note for this day..."
+            value={noteDraft}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            onBlur={() => setHabitNote(habit.id, selectedDate, noteDraft)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+===== src/components/streak/HabitFormModal.jsx =====
+import { useEffect, useState } from "react";
+import { CloseIcon } from "../common/Icons.jsx";
+import { HABIT_COLORS, HABIT_EMOJIS } from "../../utils/habits.js";
+import "./HabitModals.css";
+
+export default function HabitFormModal({ open, initialHabit = null, onClose, onSave }) {
+  const [name, setName] = useState("");
+  const [emoji, setEmoji] = useState("🔥");
+  const [color, setColor] = useState("blue");
+  const [type, setType] = useState("check");
+  const [target, setTarget] = useState(1);
+  const [unit, setUnit] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    if (initialHabit) {
+      setName(initialHabit.name || "");
+      setEmoji(initialHabit.emoji || "🔥");
+      setColor(initialHabit.color || "blue");
+      setType(initialHabit.type || "check");
+      setTarget(initialHabit.target || 1);
+      setUnit(initialHabit.unit || "");
+    } else {
+      setName("");
+      setEmoji("🔥");
+      setColor("blue");
+      setType("check");
+      setTarget(1);
+      setUnit("");
+    }
+  }, [open, initialHabit]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const handleTypeSelect = (nextType) => {
+    setType(nextType);
+    if (nextType === "check") {
+      setTarget(1);
+      setUnit("");
+    } else if (nextType === "count") {
+      if (target <= 1) setTarget(8);
+      if (!unit || unit === "min") setUnit("times");
+    } else if (nextType === "timer") {
+      if (target <= 1) setTarget(30);
+      setUnit("min");
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    onSave({
+      name: name.trim(),
+      emoji,
+      color,
+      type,
+      target: type === "check" ? 1 : Math.max(1, Number(target) || 1),
+      unit: type === "check" ? "" : unit.trim(),
+    });
+    onClose();
+  };
+
+  return (
+    <div
+      className="habit-modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={initialHabit ? "Edit habit" : "Create habit"}
+    >
+      <form className="habit-modal-card" onSubmit={handleSubmit}>
+        <div className="habit-modal-head">
+          <h2>{initialHabit ? "Edit habit" : "New habit"}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <CloseIcon />
+          </button>
+        </div>
+
+        <input
+          type="text"
+          className="habit-modal-title-input"
+          autoFocus
+          placeholder="Habit name (e.g. Read 20 pages)"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+
+        {/* Icon / Emoji Picker */}
+        <div className="habit-form-group">
+          <span className="habit-form-label">Icon</span>
+          <div className="habit-emoji-row">
+            {HABIT_EMOJIS.map((em) => (
+              <button
+                key={em}
+                type="button"
+                className={`habit-emoji-btn ${emoji === em ? "active" : ""}`}
+                onClick={() => setEmoji(em)}
+              >
+                {em}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Color Picker */}
+        <div className="habit-form-group">
+          <span className="habit-form-label">Color</span>
+          <div className="habit-color-row">
+            {HABIT_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`habit-color-swatch ${color === c.id ? "active" : ""}`}
+                style={{ background: c.hex }}
+                onClick={() => setColor(c.id)}
+                title={c.label}
+                aria-label={c.label}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Tracking Mode */}
+        <div className="habit-form-group">
+          <span className="habit-form-label">Tracking type</span>
+          <div className="habit-type-row">
+            {[
+              { id: "check", label: "Yes / No" },
+              { id: "count", label: "Count goal" },
+              { id: "timer", label: "Timer" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`habit-type-btn ${type === t.id ? "active" : ""}`}
+                onClick={() => handleTypeSelect(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {type !== "check" && (
+          <div className="habit-target-row">
+            <div className="habit-target-field">
+              <label htmlFor="habit-target-input">Daily goal</label>
+              <input
+                id="habit-target-input"
+                type="number"
+                min={1}
+                max={999}
+                value={target}
+                onChange={(e) => setTarget(Number(e.target.value))}
+              />
+            </div>
+            <div className="habit-target-field">
+              <label htmlFor="habit-unit-input">Unit</label>
+              <input
+                id="habit-unit-input"
+                type="text"
+                placeholder={type === "timer" ? "min" : "pages, glasses..."}
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="habit-modal-actions">
+          <button type="button" className="text-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary-btn" disabled={!name.trim()}>
+            {initialHabit ? "Save changes" : "Create habit"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+
+===== src/components/streak/HabitGridCard.jsx =====
+import { useMemo } from "react";
+import { useHabits } from "../../context/HabitContext.jsx";
+import {
+  buildHeatmapColumns,
+  computeHabitStreaks,
+  formatCellValue,
+  formatLoggedMinutes,
+  getHabitColor,
+  getHabitProgress,
+  getHeatLevel,
+  getProgressiveColor,
+} from "../../utils/habits.js";
+import { formatDate, todayISO } from "../../utils/date.js";
+import { CheckIcon, PlusIcon, TrashIcon } from "../common/Icons.jsx";
+import "./HabitGridCard.css";
+
+function formatClock(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export default function HabitGridCard({
+  habit,
+  activeTimer,
+  tickFeedback,
+  onToggleTimer,
+  onResetTimer,
+  onTickHabit,
+  onOpenDetail,
+  onEdit,
+  onRequestDelete,
+}) {
+  const { toggleHabitDay, stepHabitCount } = useHabits();
+  const todayStr = todayISO();
+
+  const color = getHabitColor(habit.color);
+  const streaks = useMemo(() => computeHabitStreaks(habit), [habit]);
+  const todayProg = getHabitProgress(habit, todayStr);
+  const columns = useMemo(() => buildHeatmapColumns(14), []);
+
+  const isTimerRunning = activeTimer?.habitId === habit.id;
+  const liveSeconds = isTimerRunning ? activeTimer.seconds : 0;
+  const liveTotalMinutes = todayProg.value + liveSeconds / 60;
+  const liveRatio =
+    habit.type === "timer"
+      ? Math.min(1, liveTotalMinutes / todayProg.target)
+      : todayProg.ratio;
+  const livePct = Math.round(liveRatio * 100);
+  const progTone = getProgressiveColor(liveRatio);
+
+  const countRemaining = Math.max(0, todayProg.target - todayProg.value);
+  const timerRemainingMins = Math.max(0, todayProg.target - liveTotalMinutes);
+
+  return (
+    <article
+      className={`habit-card ${todayProg.completed ? "done-today" : ""} ${
+        isTimerRunning ? "timer-active" : ""
+      }`}
+      style={{
+        "--habit-color": color.hex,
+        "--habit-soft": color.soft,
+        "--prog-color": progTone.hex,
+        "--prog-soft": progTone.soft,
+        "--prog-glow": progTone.glow,
+      }}
+    >
+      {/* Card Header */}
+      <div className="habit-card-head">
+        <button
+          type="button"
+          className="habit-identity"
+          onClick={() => onOpenDetail(habit.id)}
+          title="View full year grid, stats & journal"
+        >
+          <span className="habit-emoji" aria-hidden="true">
+            {habit.emoji}
+          </span>
+          <div className="habit-title-group">
+            <h3 className="habit-name">{habit.name}</h3>
+            <span className="habit-sub">
+              {habit.type === "check" &&
+                (todayProg.completed ? "Completed today" : "Daily check-in")}
+              {habit.type === "count" &&
+                `${todayProg.value} / ${todayProg.target} ${habit.unit || "done"}`}
+              {habit.type === "timer" &&
+                `${formatLoggedMinutes(liveTotalMinutes)} / ${formatLoggedMinutes(
+                  todayProg.target
+                )}`}
+            </span>
+          </div>
+        </button>
+
+        <div className="habit-head-right">
+          <div className="habit-streak-pill" title={`Best streak: ${streaks.best} days`}>
+            <span className="habit-fire" aria-hidden="true">
+              🔥
+            </span>
+            <span>{streaks.current}d</span>
+          </div>
+
+          {/* 1-tap Check / Stepper / Stopwatch */}
+          {habit.type === "check" && (
+            <button
+              type="button"
+              className={`habit-tick-btn ${todayProg.completed ? "checked" : ""}`}
+              onClick={() => onTickHabit(habit)}
+              aria-label={todayProg.completed ? "Unmark today" : "Complete today"}
+              title={todayProg.completed ? "Completed today" : "Tick off today"}
+            >
+              <CheckIcon size={15} />
+            </button>
+          )}
+
+          {habit.type === "count" && (
+            <div className="habit-stepper">
+              <button
+                type="button"
+                className="habit-step-btn"
+                onClick={() => stepHabitCount(habit.id, -1, todayStr)}
+                aria-label="Decrease count"
+                disabled={todayProg.value <= 0}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                className={`habit-step-btn plus ${todayProg.completed ? "checked" : ""}`}
+                onClick={() => stepHabitCount(habit.id, 1, todayStr)}
+                aria-label="Increase count"
+              >
+                <PlusIcon />
+              </button>
+              <button
+                type="button"
+                className={`habit-tick-btn small ${todayProg.completed ? "checked" : ""}`}
+                onClick={() => onTickHabit(habit)}
+                title="Mark goal complete or show logged work"
+                aria-label="Toggle count complete"
+              >
+                <CheckIcon size={13} />
+              </button>
+            </div>
+          )}
+
+          {habit.type === "timer" && (
+            <div className="habit-timer-controls">
+              <button
+                type="button"
+                className={`habit-timer-btn ${isTimerRunning ? "running" : ""}`}
+                onClick={() => onToggleTimer(habit)}
+                title={isTimerRunning ? "Pause & save elapsed time" : "Start stopwatch"}
+              >
+                {isTimerRunning ? `⏸ ${formatClock(activeTimer.seconds)}` : "▶ Start"}
+              </button>
+              {(isTimerRunning || todayProg.value > 0) && (
+                <button
+                  type="button"
+                  className="habit-reset-btn"
+                  onClick={() => onResetTimer(habit)}
+                  title="Reset timer & today's logged minutes"
+                  aria-label="Reset timer"
+                >
+                  ↺
+                </button>
+              )}
+              <button
+                type="button"
+                className={`habit-tick-btn small ${todayProg.completed ? "checked" : ""}`}
+                onClick={() => onTickHabit(habit)}
+                title={
+                  isTimerRunning
+                    ? "Finish & log timer session"
+                    : "Complete / show logged time"
+                }
+                aria-label="Log timer or mark complete"
+              >
+                <CheckIcon size={13} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Live Progress Summary + Dynamic Color Bar for Count & Timer */}
+      {habit.type !== "check" && (
+        <div className="habit-progress-block">
+          <div className="habit-progress-meta">
+            <span className="habit-done-readout">
+              {habit.type === "count" ? (
+                <>
+                  Done: <strong>{todayProg.value}</strong> / {todayProg.target}{" "}
+                  {habit.unit || "units"}
+                </>
+              ) : (
+                <>
+                  Done: <strong>{formatLoggedMinutes(liveTotalMinutes)}</strong> /{" "}
+                  {formatLoggedMinutes(todayProg.target)}
+                </>
+              )}
+            </span>
+
+            <span className="habit-pct-badge">
+              {liveRatio >= 1
+                ? "Goal reached ✓"
+                : habit.type === "count"
+                ? `${livePct}% · ${countRemaining} left`
+                : `${livePct}% · ${formatLoggedMinutes(timerRemainingMins)} left`}
+            </span>
+          </div>
+
+          <div className="habit-progress-track" aria-hidden="true">
+            <div
+              className="habit-progress-fill"
+              style={{ width: `${livePct}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Instant feedback pill after clicking Tick */}
+      {tickFeedback && (
+        <div className="habit-tick-feedback" role="status">
+          {tickFeedback}
+        </div>
+      )}
+
+      {/* Signature Habit Ticks Contribution Heatmap Grid */}
+      <div className="habit-heatmap" role="grid" aria-label={`${habit.name} consistency grid`}>
+        {columns.map((col, cIdx) => (
+          <div key={cIdx} className="habit-heatmap-col">
+            {col.map((cell) => {
+              if (cell.isFuture) {
+                return <span key={cell.iso} className="habit-tile future" />;
+              }
+              const prog = getHabitProgress(habit, cell.iso);
+              const level = getHeatLevel(prog.ratio);
+              const cellText = formatCellValue(habit, prog.value);
+              const label =
+                habit.type === "check"
+                  ? prog.completed
+                    ? "Completed"
+                    : "Missed"
+                  : habit.type === "timer"
+                  ? `${formatLoggedMinutes(prog.value)} / ${formatLoggedMinutes(prog.target)}`
+                  : `${prog.value} / ${prog.target}${habit.unit ? ` ${habit.unit}` : ""}`;
+
+              return (
+                <button
+                  key={cell.iso}
+                  type="button"
+                  className={`habit-tile lvl-${level} ${cell.isToday ? "is-today" : ""}`}
+                  title={`${formatDate(cell.iso)} · ${label} (click to toggle)`}
+                  aria-label={`${formatDate(cell.iso)}: ${label}`}
+                  onClick={() => toggleHabitDay(habit.id, cell.iso)}
+                >
+                  {cellText && <span className="habit-tile-num">{cellText}</span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      {/* Card Footer */}
+      <div className="habit-card-foot">
+        <div className="habit-foot-stats">
+          <span>Best: {streaks.best}d</span>
+          <span>·</span>
+          <span>30d: {streaks.rate30}%</span>
+          <span>·</span>
+          <span>{streaks.total} total</span>
+        </div>
+
+        <div className="habit-card-actions">
+          <button
+            type="button"
+            className="habit-foot-btn"
+            onClick={() => onEdit(habit)}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="habit-foot-btn danger"
+            onClick={() => onRequestDelete(habit)}
+            aria-label={`Delete ${habit.name}`}
+          >
+            <TrashIcon />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+
+===== src/api/api.js =====
+import { readAll, removeRecord, writeRecord } from "./database.js";
+
+const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const now = () => new Date().toISOString();
+
+export const todoAPI = {
+  async getLists() {
+    let lists = await readAll("lists");
+    if (!lists.length) {
+      const list = { id: id(), name: "My Tasks", position: 0 };
+      await writeRecord("lists", list);
+      lists = [list];
+    }
+    return lists.sort((a, b) => a.position - b.position);
+  },
+  async createList(body) {
+    const lists = await readAll("lists");
+    const list = { id: id(), name: body.name, position: lists.length };
+    await writeRecord("lists", list);
+    return list;
+  },
+  async updateList(listId, body) {
+    const list = (await readAll("lists")).find((item) => item.id === listId);
+    if (!list) throw new Error("List not found");
+    const updated = { ...list, ...body };
+    await writeRecord("lists", updated);
+    return updated;
+  },
+  async deleteList(listId) {
+    await removeRecord("lists", listId);
+    for (const task of await readAll("tasks")) if (task.list_id === listId) await removeRecord("tasks", task.id);
+  },
+  async toggleAll(listId) {
+    const tasks = (await readAll("tasks")).filter((task) => task.list_id === listId);
+    const completed = tasks.some((task) => !task.completed);
+    const updated = [];
+    for (const task of tasks) {
+      const row = { ...task, completed, updated_at: now() };
+      await writeRecord("tasks", row);
+      updated.push(row);
+    }
+    return updated;
+  },
+  async getTasks() { return (await readAll("tasks")).sort((a, b) => a.created_at.localeCompare(b.created_at)); },
+  async createTask(body) {
+    const task = { id: id(), description: "", completed: false, starred: false, reminded: false, repeat: null, subtasks: [], ...body, created_at: now(), updated_at: now() };
+    await writeRecord("tasks", task);
+    return task;
+  },
+  async updateTask(taskId, body) {
+    const task = (await readAll("tasks")).find((item) => item.id === taskId);
+    if (!task) throw new Error("Task not found");
+    const updated = { ...task, ...body, updated_at: now() };
+    await writeRecord("tasks", updated);
+    return updated;
+  },
+  async deleteTask(taskId) { await removeRecord("tasks", taskId); },
+  async toggleTask(taskId) {
+    const task = (await readAll("tasks")).find((item) => item.id === taskId);
+    if (!task) throw new Error("Task not found");
+    const updated = { ...task, completed: !task.completed, updated_at: now() };
+    await writeRecord("tasks", updated);
+    return updated;
+  },
+  async deleteCompleted() {
+    for (const task of await readAll("tasks")) if (task.completed) await removeRecord("tasks", task.id);
+  },
+  async addSubtask(taskId, body) {
+    const task = (await readAll("tasks")).find((item) => item.id === taskId);
+    if (!task) throw new Error("Task not found");
+    const subtask = { id: id(), title: body.title, done: false, position: task.subtasks.length };
+    await writeRecord("tasks", { ...task, subtasks: [...task.subtasks, subtask], updated_at: now() });
+    return subtask;
+  },
+  async updateSubtask(taskId, subtaskId, body) {
+    const task = (await readAll("tasks")).find((item) => item.id === taskId);
+    if (!task) throw new Error("Task not found");
+    const subtasks = task.subtasks.map((child) => child.id === subtaskId ? { ...child, ...body } : child);
+    const updated = subtasks.find((child) => child.id === subtaskId);
+    await writeRecord("tasks", { ...task, subtasks, updated_at: now() });
+    return updated;
+  },
+};
+
+export const habitAPI = {
+  async getHabits() {
+    const [habits, entries] = await Promise.all([readAll("habits"), readAll("entries")]);
+    return habits.map((habit) => ({ ...habit, entries: entries.filter((entry) => entry.habit_id === habit.id) }));
+  },
+  async createHabit(body) {
+    const habit = { id: id(), ...body, created_at: now() };
+    await writeRecord("habits", habit);
+    return { ...habit, entries: [] };
+  },
+  async updateHabit(habitId, body) {
+    const habit = (await readAll("habits")).find((item) => item.id === habitId);
+    if (!habit) throw new Error("Habit not found");
+    const updated = { ...habit, ...body };
+    await writeRecord("habits", updated);
+    return updated;
+  },
+  async deleteHabit(habitId) {
+    await removeRecord("habits", habitId);
+    for (const entry of await readAll("entries")) if (entry.habit_id === habitId) await removeRecord("entries", entry.id);
+  },
+  async setEntry(habitId, date, value) {
+    const entryId = `${habitId}:${date}`;
+    const previous = (await readAll("entries")).find((entry) => entry.id === entryId);
+    const entry = { id: entryId, habit_id: habitId, entry_date: date, value, note: previous?.note || null };
+    await writeRecord("entries", entry);
+    return entry;
+  },
+  async setNote(habitId, date, note) {
+    const entryId = `${habitId}:${date}`;
+    const previous = (await readAll("entries")).find((entry) => entry.id === entryId);
+    const entry = { id: entryId, habit_id: habitId, entry_date: date, value: previous?.value || 0, note };
+    await writeRecord("entries", entry);
+    return entry;
+  },
+};
+
+export const calendarAPI = { getTasks: () => todoAPI.getTasks() };
+
+
