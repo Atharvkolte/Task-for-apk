@@ -17,12 +17,13 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="12dp">
 
+        <!-- Header: name + streak on the left, action button on the right (40dp tall) -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="top"
+            android:layout_height="40dp"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -36,14 +37,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="Habit"
                     android:textColor="#FFFFFF"
-                    android:textSize="22sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:gravity="center_vertical"
@@ -52,60 +54,61 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
                         android:text="🔥"
-                        android:textSize="15sp" />
+                        android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/habit_streak"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingStart="6dp"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingStart="4dp"
                         android:text="Streak: 0"
                         android:textColor="#C4C4CC"
-                        android:textSize="15sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                        android:textSize="12sp" />
 
                     <Chronometer
                         android:id="@+id/habit_clock"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingEnd="8dp"
+                        android:includeFontPadding="false"
+                        android:paddingStart="8dp"
                         android:textColor="#FFFFFF"
-                        android:textSize="14sp"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/habit_sub"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:paddingStart="8dp"
                         android:textColor="#9AA0A6"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
             <TextView
                 android:id="@+id/habit_minus"
-                android:layout_width="44dp"
-                android:layout_height="60dp"
+                android:layout_width="36dp"
+                android:layout_height="40dp"
                 android:gravity="center"
                 android:text="−"
                 android:textColor="#C4C4CC"
-                android:textSize="28sp"
+                android:textSize="24sp"
                 android:visibility="gone" />
 
             <FrameLayout
                 android:id="@+id/habit_button"
-                android:layout_width="60dp"
-                android:layout_height="60dp">
+                android:layout_width="40dp"
+                android:layout_height="40dp">
 
                 <ImageView
                     android:id="@+id/habit_button_bg"
@@ -117,19 +120,20 @@
 
                 <ImageView
                     android:id="@+id/habit_button_icon"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:contentDescription="Habit action"
                     android:src="@drawable/ic_habit_check" />
             </FrameLayout>
         </LinearLayout>
 
+        <!-- Dot history grid (drawn in HabitWidgetProvider) -->
         <ImageView
             android:id="@+id/habit_grid"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="6dp"
             android:layout_weight="1"
             android:contentDescription="Habit history"
             android:scaleType="fitStart" />

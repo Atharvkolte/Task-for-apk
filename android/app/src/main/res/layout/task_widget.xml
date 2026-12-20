@@ -8,10 +8,10 @@
     <!-- Header: list switcher + add -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="52dp"
         android:background="@drawable/widget_header_bg"
-        android:paddingStart="20dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="10dp">
 
         <LinearLayout
             android:id="@+id/widget_list_picker"
@@ -30,26 +30,31 @@
                 android:maxLines="1"
                 android:text="My Tasks"
                 android:textColor="#F1F3F4"
-                android:textSize="20sp" />
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingStart="10dp"
+                android:paddingStart="6dp"
                 android:text="▾"
-                android:textColor="#F1F3F4"
-                android:textSize="20sp" />
+                android:textColor="#9AA0A6"
+                android:textSize="16sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/widget_add"
-            android:layout_width="48dp"
-            android:layout_height="match_parent"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/widget_add_bg"
+            android:contentDescription="Add task"
             android:gravity="center"
+            android:includeFontPadding="false"
             android:text="+"
-            android:textColor="#8AB4F8"
-            android:textSize="34sp" />
+            android:textColor="#1B1D22"
+            android:textSize="24sp" />
     </RelativeLayout>
 
     <!-- Body: scrollable tasks, or the empty message -->
@@ -64,7 +69,7 @@
             android:layout_height="match_parent"
             android:divider="@android:color/transparent"
             android:dividerHeight="0dp"
-            android:paddingTop="4dp"
+            android:paddingTop="2dp"
             android:paddingBottom="8dp" />
 
         <TextView
@@ -72,8 +77,10 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:padding="16dp"
             android:text="A fresh start\nAnything to add?"
-            android:textColor="#E8EAED"
-            android:textSize="18sp" />
+            android:textColor="#9AA0A6"
+            android:textSize="15sp" />
     </FrameLayout>
 </LinearLayout>

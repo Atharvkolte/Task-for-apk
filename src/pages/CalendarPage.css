@@ -651,31 +651,6 @@
   box-shadow: 0 0 0 1px var(--blue-text);
 }
 
-.cal-month-add-btn {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  opacity: 0;
-  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
-}
-
-.cal-month-add-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-.cal-month-cell:hover .cal-month-add-btn {
-  opacity: 1;
-}
-
-.cal-month-add-btn:hover {
-  background: var(--surface);
-  color: var(--text);
-}
-
 .cal-month-events {
   display: flex;
   flex-direction: column;
@@ -933,8 +908,7 @@
   }
 
   .cal-col-allday-btn,
-  .cal-month-allday-btn,
-  .cal-month-add-btn {
+  .cal-month-allday-btn {
     opacity: 1;
     min-width: 44px;
     min-height: 44px;

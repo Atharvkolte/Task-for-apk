@@ -199,19 +199,22 @@ public class HabitWidgetProvider extends AppWidgetProvider {
 
         v.setOnClickPendingIntent(R.id.habit_root, openApp(ctx, widgetId));
 
-        // Dot grid sized to the widget width
+        // Dot grid sized to BOTH width and height so it fills a compact 2x1 widget
         Bundle options = manager.getAppWidgetOptions(widgetId);
-        int widthDp = options == null ? 250 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-        int cols = Math.max(6, Math.min(30, (int) ((widthDp - 32) / 13f)));
-        float scale = Math.min(ctx.getResources().getDisplayMetrics().density, 2f);
-        v.setImageViewBitmap(R.id.habit_grid, renderGrid(habit, ops, cols, scale, color));
+        int widthDp = options == null ? 110 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110);
+        int heightDp = options == null ? 70 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 70);
+        float density = Math.min(ctx.getResources().getDisplayMetrics().density, 2.5f);
+        float gridH = Math.max(28f, heightDp - 70f);            // 24 padding + 40 header + 6 gap
+        float cellDp = Math.max(4f, Math.min(10f, gridH / 7f));
+        int cols = Math.max(6, Math.min(30, (int) ((widthDp - 24f) / cellDp)));
+        v.setImageViewBitmap(R.id.habit_grid,
+            renderGrid(habit, ops, cols, Math.round(cellDp * density), color));
 
         manager.updateAppWidget(widgetId, v);
     }
 
     /** Sunday->Saturday columns ending on this week, like buildHeatmapColumns() in the app. */
-    private static Bitmap renderGrid(JSONObject habit, List<JSONObject> ops, int cols, float scale, int color) {
-        int cell = Math.round(13 * scale);
+    private static Bitmap renderGrid(JSONObject habit, List<JSONObject> ops, int cols, int cell, int color) {
         Bitmap bmp = Bitmap.createBitmap(cols * cell, 7 * cell, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

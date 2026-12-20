@@ -2,28 +2,43 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:minHeight="48dp"
-    android:orientation="horizontal"
-    android:paddingStart="8dp">
+    android:orientation="vertical">
 
-    <ImageView
-        android:id="@+id/widget_task_toggle"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:contentDescription="Mark complete"
-        android:scaleType="center"
-        android:src="@drawable/widget_circle" />
-
-    <TextView
-        android:id="@+id/widget_task_title"
-        android:layout_width="0dp"
-        android:layout_height="48dp"
-        android:layout_weight="1"
-        android:ellipsize="end"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:maxLines="2"
-        android:paddingEnd="16dp"
-        android:textColor="#E8EAED"
-        android:textSize="16sp" />
+        android:minHeight="46dp"
+        android:orientation="horizontal"
+        android:paddingStart="6dp">
+
+        <ImageView
+            android:id="@+id/widget_task_toggle"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="Mark complete"
+            android:scaleType="center"
+            android:src="@drawable/widget_circle" />
+
+        <TextView
+            android:id="@+id/widget_task_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:paddingEnd="14dp"
+            android:textColor="#E8EAED"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- FrameLayout instead of plain <View>: RemoteViews only allows a fixed set of classes -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="50dp"
+        android:layout_marginEnd="14dp"
+        android:background="#26FFFFFF" />
 </LinearLayout>

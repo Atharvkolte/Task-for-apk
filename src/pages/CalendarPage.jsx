@@ -11,7 +11,7 @@ import {
   startOfWeek,
   todayISO,
 } from "../utils/date.js";
-import { CheckIcon, StarIcon, CalendarIcon, PlusIcon } from "../components/common/Icons.jsx";
+import { CheckIcon, StarIcon, CalendarIcon } from "../components/common/Icons.jsx";
 import CreateTaskPanel from "../components/tasks/CreateTaskPanel.jsx";
 import CalendarSidebar from "../components/calendar/CalendarSidebar.jsx";
 import CalendarTaskModal from "../components/calendar/CalendarTaskModal.jsx";
@@ -919,17 +919,6 @@ export default function CalendarPage({
                     title="View week"
                   >
                     {cell.day}
-                  </button>
-                  <button
-                    type="button"
-                    className="cal-month-add-btn"
-                    aria-label={`Add task on ${cell.iso}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openAllDayCreateModal(cell.iso);
-                    }}
-                  >
-                    <PlusIcon />
                   </button>
                 </div>
 
