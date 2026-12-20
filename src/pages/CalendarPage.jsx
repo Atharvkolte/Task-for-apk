@@ -35,6 +35,7 @@ import "./CalendarPage.css";
 
 const HOUR_HEIGHT = 52;
 const SNAP_MINUTES = 15;
+const SWIPE_THRESHOLD = 56;
 const VIEW_MODES = [
   { id: "day", label: "Day" },
   { id: "week", label: "Week" },
@@ -53,23 +54,25 @@ export default function CalendarPage({
   const { tasks, lists, toggleTask, updateTask } = useTasks();
   const canDrag =
     !isMobile &&
-    typeof window !== "undefined" &&
-    typeof navigator !== "undefined" &&
-    navigator.maxTouchPoints === 0 &&
-    !window.matchMedia("(pointer: coarse)").matches;
+    (typeof window === "undefined" || !window.matchMedia("(pointer: coarse)").matches);
 
   const [anchorDate, setAnchorDate] = useState(() => new Date());
   const [viewMode, setViewMode] = useLocalStorage(
     "calendar.viewMode",
     isMobile ? "day" : "week"
-  ); // "day" | "week" | "month" | "schedule"
+  );
   const [hiddenListIds, setHiddenListIds] = useState([]);
   const [showCompleted, setShowCompleted] = useState(true);
   const [activeTaskId, setActiveTaskId] = useState(null);
-  const [createDraft, setCreateDraft] = useState(null); // { dueDate, reminder, duration } | null
+  const [createDraft, setCreateDraft] = useState(null);
   const [dragOverKey, setDragOverKey] = useState(null);
-  const [dragCreate, setDragCreate] = useState(null); // { dateISO, startMin, endMin }
-  const [resizingEvent, setResizingEvent] = useState(null); // { taskId, duration }
+  const [draggingTaskId, setDraggingTaskId] = useState(null);
+  const [dragCreate, setDragCreate] = useState(null);
+  const [resizingEvent, setResizingEvent] = useState(null);
+  const [dropSlotPreview, setDropSlotPreview] = useState(null);
+  const dragTaskRef = useRef(null);
+  const [swipeOffset, setSwipeOffset] = useState(0);
+  const [swipeAnim, setSwipeAnim] = useState(null);
   const [nowMinutes, setNowMinutes] = useState(() => {
     const n = new Date();
     return n.getHours() * 60 + n.getMinutes();
@@ -81,9 +84,8 @@ export default function CalendarPage({
   const monthWheelAccumRef = useRef(0);
   const monthWheelLockRef = useRef(0);
   const prevIsMobileRef = useRef(isMobile);
+  const touchRef = useRef({ active: false, startX: 0, startY: 0, dx: 0, lockedAxis: null });
 
-  // Honor the phone default on the first visit, while still allowing users to
-  // choose Week manually after the calendar has mounted.
   useEffect(() => {
     if (isMobile && localStorage.getItem("calendar.viewMode") === '"week"') {
       setViewMode("day");
@@ -164,6 +166,9 @@ export default function CalendarPage({
   );
 
   const shiftPeriod = (dir) => {
+    setSwipeAnim(dir > 0 ? "next" : "prev");
+    window.setTimeout(() => setSwipeAnim(null), 220);
+
     if (viewMode === "day") {
       setAnchorDate((d) => addDays(d, dir));
     } else if (viewMode === "week") {
@@ -172,6 +177,51 @@ export default function CalendarPage({
       setAnchorDate((d) => new Date(d.getFullYear(), d.getMonth() + dir, 1));
     } else {
       setAnchorDate((d) => addDays(d, dir * 7));
+    }
+  };
+
+  const handleTouchStart = (e) => {
+    if (viewMode === "schedule" || resizingRef.current || dragCreate) return;
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touchRef.current = {
+      active: true,
+      startX: t.clientX,
+      startY: t.clientY,
+      dx: 0,
+      lockedAxis: null,
+    };
+  };
+
+  const handleTouchMove = (e) => {
+    const state = touchRef.current;
+    if (!state.active || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - state.startX;
+    const dy = t.clientY - state.startY;
+
+    if (!state.lockedAxis) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      state.lockedAxis = Math.abs(dx) > Math.abs(dy) * 1.25 ? "x" : "y";
+    }
+
+    if (state.lockedAxis === "x") {
+      state.dx = dx;
+      setSwipeOffset(Math.max(-120, Math.min(120, dx * 0.45)));
+    }
+  };
+
+  const handleTouchEnd = () => {
+    const state = touchRef.current;
+    if (!state.active) return;
+    const finalDx = state.dx;
+    state.active = false;
+    state.dx = 0;
+    state.lockedAxis = null;
+    setSwipeOffset(0);
+
+    if (Math.abs(finalDx) >= SWIPE_THRESHOLD) {
+      shiftPeriod(finalDx < 0 ? 1 : -1);
     }
   };
 
@@ -202,44 +252,136 @@ export default function CalendarPage({
     });
   };
 
+  const beginTaskDrag = (task) => {
+    const timeInfo = parseReminderTime(task.reminder);
+    dragTaskRef.current = {
+      id: task.id,
+      duration: Math.max(15, Number(task.duration) || 60),
+      isTimed: Boolean(timeInfo),
+      title: task.title,
+    };
+    setDraggingTaskId(task.id);
+  };
+
+  const beginTouchTaskDrag = (task, touch) => {
+    const startX = touch.clientX;
+    const startY = touch.clientY;
+    let moved = false;
+    beginTaskDrag(task);
+
+    const onMove = (event) => {
+      const point = event.touches[0];
+      if (!point) return;
+      if (Math.hypot(point.clientX - startX, point.clientY - startY) > 8) moved = true;
+      if (!moved) return;
+      event.preventDefault();
+      const target = document.elementFromPoint(point.clientX, point.clientY);
+      const dayColumn = target?.closest(".cal-day-column");
+      const monthCell = target?.closest(".cal-month-cell");
+      const allDayCell = target?.closest(".cal-allday-cell");
+      const dateISO = dayColumn?.dataset.date || monthCell?.dataset.date || allDayCell?.dataset.date;
+      if (dayColumn && dateISO) {
+        const rect = dayColumn.getBoundingClientRect();
+        const startMin = snapMinutes(((point.clientY - rect.top) / HOUR_HEIGHT) * 60);
+        setDropSlotPreview({ dateISO, startMin, duration: Math.max(15, Number(task.duration) || 60), title: task.title });
+      } else {
+        setDropSlotPreview(null);
+      }
+    };
+
+    const onEnd = (event) => {
+      document.removeEventListener("touchmove", onMove);
+      document.removeEventListener("touchend", onEnd);
+      document.removeEventListener("touchcancel", onEnd);
+      const point = event.changedTouches[0];
+      const target = point ? document.elementFromPoint(point.clientX, point.clientY) : null;
+      const dayColumn = target?.closest(".cal-day-column");
+      const monthCell = target?.closest(".cal-month-cell");
+      const allDayCell = target?.closest(".cal-allday-cell");
+      const dateISO = dayColumn?.dataset.date || monthCell?.dataset.date || allDayCell?.dataset.date;
+      if (moved && dateISO) {
+        if (dayColumn) {
+          const rect = dayColumn.getBoundingClientRect();
+          const startMin = snapMinutes(((point.clientY - rect.top) / HOUR_HEIGHT) * 60);
+          updateTask(task.id, rescheduleTaskPatch(task, dateISO, null, startMin));
+        } else {
+          updateTask(task.id, clearReminderPatch(dateISO));
+        }
+        suppressClickRef.current = true;
+        window.setTimeout(() => { suppressClickRef.current = false; }, 250);
+      }
+      clearDragTask();
+    };
+
+    document.addEventListener("touchmove", onMove, { passive: false });
+    document.addEventListener("touchend", onEnd);
+    document.addEventListener("touchcancel", onEnd);
+  };
+
   const handleDragStart = (e, task) => {
     e.stopPropagation();
+    beginTaskDrag(task);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", JSON.stringify({ taskId: task.id }));
   };
 
-  const handleDropOnTarget = (e, targetISO, targetHour = null, clearReminder = false) => {
+  const clearDragTask = () => {
+    dragTaskRef.current = null;
+    setDraggingTaskId(null);
+    setDragOverKey(null);
+    setDropSlotPreview(null);
+  };
+
+  const clearReminderPatch = (dateISO) => ({
+    dueDate: dateISO,
+    startTime: null,
+    endTime: null,
+    reminder: "",
+    reminded: false,
+  });
+
+  const handleDropOnTarget = (
+    e,
+    targetISO,
+    targetHour = null,
+    clearReminder = false,
+    targetMinutes = null
+  ) => {
     e.preventDefault();
     e.stopPropagation();
-    setDragOverKey(null);
+
+    let taskId = dragTaskRef.current?.id || null;
     try {
-      const raw = e.dataTransfer.getData("text/plain");
-      if (!raw) return;
-      const { taskId } = JSON.parse(raw);
-      const task = tasks.find((t) => t.id === taskId);
-      if (!task) return;
-      const patch = clearReminder
-        ? { dueDate: targetISO, reminder: "", reminded: false }
-        : rescheduleTaskPatch(task, targetISO, targetHour);
-      updateTask(task.id, patch);
+      const raw = e.dataTransfer?.getData("text/plain");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.taskId) taskId = parsed.taskId;
+      }
     } catch {
-      // Ignore invalid drops
+      // Fall back to ref taskId
     }
+
+    clearDragTask();
+    if (!taskId) return;
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task) return;
+
+    const patch = clearReminder
+      ? clearReminderPatch(targetISO)
+      : rescheduleTaskPatch(task, targetISO, targetHour, targetMinutes);
+    updateTask(task.id, patch);
   };
 
   const openCreateModal = (dateISO = iso(anchorDate), reminder = "", duration = 60) => {
-    setCreateDraft({
-      dueDate: dateISO,
-      reminder,
-      duration,
-    });
+    setCreateDraft({ dueDate: dateISO, reminder, duration });
   };
 
-  // Google Calendar drag-down on time column to create a timed block
+  const openAllDayCreateModal = (dateISO = iso(anchorDate)) => {
+    setCreateDraft({ dueDate: dateISO, reminder: "", duration: 60 });
+  };
+
   const startColumnDragCreate = (e, dateISO) => {
-    if (!canDrag) return;
-    if (e.button !== 0) return;
-    if (e.target.closest(".cal-timed-event")) return;
+    if (!canDrag || e.button !== 0 || e.target.closest(".cal-timed-event")) return;
 
     const colRect = e.currentTarget.getBoundingClientRect();
     const startY = e.clientY;
@@ -285,7 +427,43 @@ export default function CalendarPage({
     window.addEventListener("mouseup", onUp);
   };
 
-  // Drag bottom edge of timed event block to adjust duration
+  const startColumnTouchCreate = (e, dateISO) => {
+    if (e.touches.length !== 1 || e.target.closest(".cal-timed-event")) return;
+    e.stopPropagation();
+    const column = e.currentTarget;
+    const rect = column.getBoundingClientRect();
+    const startY = e.touches[0].clientY;
+    const anchorMin = Math.min(1425, snapMinutes(((startY - rect.top) / HOUR_HEIGHT) * 60));
+    let moved = false;
+    setDragCreate({ dateISO, startMin: anchorMin, endMin: Math.min(1440, anchorMin + 30) });
+
+    const onMove = (event) => {
+      const point = event.touches[0];
+      if (!point) return;
+      if (Math.abs(point.clientY - startY) > 8) moved = true;
+      if (!moved) return;
+      event.preventDefault();
+      const endMin = snapMinutes(((point.clientY - rect.top) / HOUR_HEIGHT) * 60);
+      setDragCreate({ dateISO, startMin: Math.max(0, Math.min(anchorMin, endMin)), endMin: Math.min(1440, Math.max(anchorMin + SNAP_MINUTES, endMin)) });
+    };
+    const onEnd = (event) => {
+      document.removeEventListener("touchmove", onMove);
+      document.removeEventListener("touchend", onEnd);
+      document.removeEventListener("touchcancel", onEnd);
+      const point = event.changedTouches[0];
+      const endMin = point ? snapMinutes(((point.clientY - rect.top) / HOUR_HEIGHT) * 60) : anchorMin;
+      setDragCreate(null);
+      if (moved) {
+        const startMin = Math.max(0, Math.min(anchorMin, endMin));
+        const duration = Math.max(SNAP_MINUTES, Math.min(1440 - startMin, Math.max(anchorMin + SNAP_MINUTES, endMin) - startMin));
+        openCreateModal(dateISO, formatMinutesToDateTimeISO(dateISO, startMin), duration);
+      }
+    };
+    document.addEventListener("touchmove", onMove, { passive: false });
+    document.addEventListener("touchend", onEnd);
+    document.addEventListener("touchcancel", onEnd);
+  };
+
   const startEventResize = (e, task, startMinutes, initialDuration) => {
     if (!canDrag) return;
     e.preventDefault();
@@ -331,13 +509,14 @@ export default function CalendarPage({
         key={task.id}
         draggable={canDrag}
         onDragStart={(e) => handleDragStart(e, task)}
+        onDragEnd={clearDragTask}
         onClick={(e) => {
           e.stopPropagation();
           setActiveTaskId(task.id);
         }}
         className={`cal-task-chip ${task.completed ? "completed" : ""} ${
-          overdue ? "overdue" : ""
-        } ${compact ? "compact" : ""}`}
+          draggingTaskId === task.id ? "dragging" : ""
+        } ${overdue ? "overdue" : ""} ${compact ? "compact" : ""}`}
         style={{
           background: color.bg,
           borderLeftColor: overdue ? "var(--accent)" : color.border,
@@ -347,6 +526,7 @@ export default function CalendarPage({
       >
         <button
           type="button"
+          draggable={false}
           className={`cal-chip-check ${task.completed ? "checked" : ""}`}
           aria-label={task.completed ? "Mark incomplete" : "Complete task"}
           onClick={(e) => {
@@ -371,9 +551,14 @@ export default function CalendarPage({
   const renderTimeGrid = (days) => {
     const gutterWidth = isMobile ? 46 : 64;
 
+    const computeColumnMinutes = (e, colEl) => {
+      const rect = colEl.getBoundingClientRect();
+      const rawMin = ((e.clientY - rect.top) / HOUR_HEIGHT) * 60;
+      return snapMinutes(Math.min(1425, Math.max(0, rawMin)));
+    };
+
     return (
       <div className="cal-timegrid-wrap">
-        {/* Sticky column headers + All-day strip */}
         <div
           className="cal-timegrid-header"
           style={{ gridTemplateColumns: `${gutterWidth}px repeat(${days.length}, minmax(0, 1fr))` }}
@@ -402,6 +587,17 @@ export default function CalendarPage({
                 >
                   {d.getDate()}
                 </button>
+                <button
+                  type="button"
+                  className="cal-col-allday-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openAllDayCreateModal(dISO);
+                  }}
+                  aria-label={`Add all-day task on ${dISO}`}
+                >
+                  + All day
+                </button>
               </div>
             );
           })}
@@ -416,10 +612,12 @@ export default function CalendarPage({
             return (
               <div
                 key={dropKey}
+                data-date={dISO}
                 className={`cal-allday-cell ${dragOverKey === dropKey ? "drag-over" : ""}`}
-                onClick={() => openCreateModal(dISO, "", 60)}
+                onClick={() => openAllDayCreateModal(dISO)}
                 onDragOver={(e) => {
                   e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
                   setDragOverKey(dropKey);
                 }}
                 onDragLeave={() => setDragOverKey((prev) => (prev === dropKey ? null : prev))}
@@ -431,7 +629,6 @@ export default function CalendarPage({
           })}
         </div>
 
-        {/* Scrollable 24-hour grid */}
         <div ref={timeScrollRef} className="cal-timegrid-scroll">
           <div
             className="cal-timegrid-body"
@@ -458,8 +655,31 @@ export default function CalendarPage({
               return (
                 <div
                   key={dISO}
+                  data-date={dISO}
                   className={`cal-day-column ${isToday ? "today" : ""}`}
                   onMouseDown={canDrag ? (e) => startColumnDragCreate(e, dISO) : undefined}
+                  onTouchStart={(e) => startColumnTouchCreate(e, dISO)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    const startMin = computeColumnMinutes(e, e.currentTarget);
+                    const dragged = dragTaskRef.current;
+                    setDropSlotPreview({
+                      dateISO: dISO,
+                      startMin,
+                      duration: dragged?.duration || 60,
+                      title: dragged?.title || "Task",
+                    });
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) {
+                      setDropSlotPreview((prev) => (prev?.dateISO === dISO ? null : prev));
+                    }
+                  }}
+                  onDrop={(e) => {
+                    const startMin = computeColumnMinutes(e, e.currentTarget);
+                    handleDropOnTarget(e, dISO, null, false, startMin);
+                  }}
                 >
                   {HOURS.map((h) => {
                     const slotKey = `slot-${dISO}-${h}`;
@@ -468,6 +688,11 @@ export default function CalendarPage({
                         key={h}
                         className={`cal-hour-slot ${dragOverKey === slotKey ? "drag-over" : ""}`}
                         style={{ height: HOUR_HEIGHT }}
+                        onClick={() => {
+                          if (!canDrag) {
+                            openCreateModal(dISO, formatMinutesToDateTimeISO(dISO, h * 60), 60);
+                          }
+                        }}
                         onDragOver={(e) => {
                           e.preventDefault();
                           setDragOverKey(slotKey);
@@ -475,12 +700,10 @@ export default function CalendarPage({
                         onDragLeave={() =>
                           setDragOverKey((prev) => (prev === slotKey ? null : prev))
                         }
-                        onDrop={(e) => handleDropOnTarget(e, dISO, h, false)}
                       />
                     );
                   })}
 
-                  {/* Positioned + resizable timed tasks */}
                   <div className="cal-timed-layer">
                     {layoutEvents.map(({ task, start, dur, col, totalCols }) => {
                       const activeDur =
@@ -506,14 +729,15 @@ export default function CalendarPage({
                             }
                             handleDragStart(e, task);
                           }}
+                          onDragEnd={clearDragTask}
                           onClick={(e) => {
                             e.stopPropagation();
                             if (suppressClickRef.current) return;
                             setActiveTaskId(task.id);
                           }}
                           className={`cal-timed-event ${task.completed ? "completed" : ""} ${
-                            resizingEvent?.taskId === task.id ? "resizing" : ""
-                          }`}
+                            draggingTaskId === task.id ? "dragging" : ""
+                          } ${resizingEvent?.taskId === task.id ? "resizing" : ""}`}
                           style={{
                             top: `${topPx}px`,
                             height: `${heightPx}px`,
@@ -528,6 +752,7 @@ export default function CalendarPage({
                           <div className="cal-timed-event-row">
                             <button
                               type="button"
+                              draggable={false}
                               className={`cal-chip-check ${task.completed ? "checked" : ""}`}
                               aria-label={task.completed ? "Mark incomplete" : "Complete task"}
                               onClick={(e) => {
@@ -556,7 +781,6 @@ export default function CalendarPage({
                       );
                     })}
 
-                    {/* Live drag-down create preview */}
                     {activeDragPreview && (
                       <div
                         className="cal-drag-create-preview"
@@ -583,9 +807,28 @@ export default function CalendarPage({
                         </div>
                       </div>
                     )}
+
+                    {dropSlotPreview && dropSlotPreview.dateISO === dISO && (
+                      <div
+                        className="cal-drag-create-preview"
+                        style={{
+                          top: `${(dropSlotPreview.startMin / 60) * HOUR_HEIGHT}px`,
+                          height: `${Math.max(24, (dropSlotPreview.duration / 60) * HOUR_HEIGHT)}px`,
+                        }}
+                      >
+                        <div className="cal-drag-preview-title">
+                          {dropSlotPreview.title ? `Drop: ${dropSlotPreview.title}` : "Drop to schedule"}
+                        </div>
+                        <div className="cal-drag-preview-time">
+                          {formatMinutesToLabel(dropSlotPreview.startMin)} –{" "}
+                          {formatMinutesToLabel(
+                            Math.min(1440, dropSlotPreview.startMin + dropSlotPreview.duration)
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Live current time line */}
                   {isToday && (
                     <div
                       className="cal-now-line"
@@ -627,6 +870,7 @@ export default function CalendarPage({
             return (
               <div
                 key={cell.iso}
+                data-date={cell.iso}
                 className={[
                   "cal-month-cell",
                   cell.inMonth ? "" : "outside",
@@ -638,14 +882,11 @@ export default function CalendarPage({
                   .join(" ")}
                 onClick={() => {
                   setAnchorDate(cell.date);
-                  if (isMobile) {
-                    setViewMode("day");
-                  } else {
-                    openCreateModal(cell.iso, "", 60);
-                  }
+                  openAllDayCreateModal(cell.iso);
                 }}
                 onDragOver={(e) => {
                   e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
                   setDragOverKey(dropKey);
                 }}
                 onDragLeave={() => setDragOverKey((prev) => (prev === dropKey ? null : prev))}
@@ -667,15 +908,26 @@ export default function CalendarPage({
                   <button
                     type="button"
                     className="cal-month-add-btn"
-                    aria-label={`Add task on ${cell.iso}`}
+                    aria-label={`Add all-day task on ${cell.iso}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      openCreateModal(cell.iso, "", 60);
+                      openAllDayCreateModal(cell.iso);
                     }}
                   >
                     <PlusIcon />
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  className="cal-month-allday-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openAllDayCreateModal(cell.iso);
+                  }}
+                >
+                  + All day
+                </button>
 
                 <div className="cal-month-events">
                   {visibleSlice.map((t) => renderTaskChip(t, { compact: true, showTime: !isMobile }))}
@@ -841,7 +1093,7 @@ export default function CalendarPage({
         isOpen={sidebarOpen}
         isMobile={isMobile}
         canDrag={canDrag}
-        onClose={onCloseSidebar}
+        onClose={() => onCloseSidebar?.()}
         anchorDate={anchorDate}
         viewMode={viewMode}
         weekDatesSet={weekDatesSet}
@@ -862,10 +1114,13 @@ export default function CalendarPage({
           setActiveTaskId(id);
           if (isMobile && onCloseSidebar) onCloseSidebar();
         }}
+        onDragStartTask={beginTaskDrag}
+        onDragEndTask={clearDragTask}
+        onTouchDragStartTask={beginTouchTaskDrag}
+        shouldSuppressClick={() => suppressClickRef.current}
       />
 
       <main className="cal-main">
-        {/* Google Calendar Toolbar */}
         <div className="cal-toolbar">
           <div className="cal-toolbar-left">
             <button
@@ -929,8 +1184,18 @@ export default function CalendarPage({
           </div>
         </div>
 
-        {/* Active Calendar Surface */}
-        <div className="cal-surface">
+        <div
+          className={`cal-surface ${swipeAnim ? `swipe-${swipeAnim}` : ""}`}
+          style={
+            swipeOffset !== 0
+              ? { transform: `translateX(${swipeOffset}px)`, transition: "none" }
+              : undefined
+          }
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
+        >
           {viewMode === "week" && renderTimeGrid(weekDays)}
           {viewMode === "day" && renderTimeGrid([anchorDate])}
           {viewMode === "month" && renderMonthView()}

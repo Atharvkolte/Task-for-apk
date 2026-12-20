@@ -10,6 +10,7 @@ import {
 import {
   REPEAT_OPTIONS,
   addDays,
+  addMinutesToTime,
   formatDate,
   iso,
   parseReminderTime,
@@ -25,6 +26,16 @@ import "./CreateTaskPanel.css";
 
 const DURATION_PRESETS = [30, 60, 90, 120, 180];
 
+function diffMinutesHHMM(startHHMM, endHHMM) {
+  if (!startHHMM || !endHHMM) return null;
+  const [sh, sm] = startHHMM.split(":").map(Number);
+  const [eh, em] = endHHMM.split(":").map(Number);
+  if ([sh, sm, eh, em].some(Number.isNaN)) return null;
+  let diff = eh * 60 + em - (sh * 60 + sm);
+  if (diff <= 0) diff += 24 * 60;
+  return diff;
+}
+
 export default function CreateTaskPanel({
   onClose,
   defaultList,
@@ -37,12 +48,23 @@ export default function CreateTaskPanel({
   const [showMore, setShowMore] = useState(false);
 
   const initialDue = defaultDueDate !== undefined ? defaultDueDate : todayISO();
+  const initialStart =
+    defaultReminder && defaultReminder.includes("T")
+      ? defaultReminder.split("T")[1].slice(0, 5)
+      : "";
+  const initialDur = Number(defaultDuration) || 60;
+  const initialEnd = initialStart
+    ? addMinutesToTime(initialStart, initialDur).endTime
+    : "";
+
   const [form, setForm] = useState({
     title: "",
     description: "",
     dueDate: initialDue,
+    startTime: initialStart,
+    endTime: initialEnd,
     reminder: defaultReminder,
-    duration: Number(defaultDuration) || 60,
+    duration: initialDur,
     repeat: "none",
     starred: false,
     listId: defaultList || lists[0]?.id || "my-tasks",
@@ -68,6 +90,8 @@ export default function CreateTaskPanel({
       let nextReminder = prev.reminder;
       if (!nextDate) {
         nextReminder = "";
+      } else if (prev.startTime) {
+        nextReminder = `${nextDate}T${prev.startTime}`;
       } else if (prev.reminder && prev.reminder.includes("T")) {
         nextReminder = `${nextDate}T${prev.reminder.split("T")[1]}`;
       }
@@ -75,31 +99,74 @@ export default function CreateTaskPanel({
     });
   };
 
-  const handleTimeInputChange = (timeVal) => {
-    if (!timeVal) {
-      setForm((prev) => ({ ...prev, reminder: "" }));
+  const handleStartTimeChange = (startVal) => {
+    if (!startVal) {
+      setForm((prev) => ({
+        ...prev,
+        startTime: "",
+        endTime: "",
+        reminder: "",
+      }));
       return;
     }
     const targetDate = form.dueDate || todayStr;
+    const dur = Number(form.duration) || 60;
+    const { endTime } = addMinutesToTime(startVal, dur);
     setForm((prev) => ({
       ...prev,
       dueDate: targetDate,
-      reminder: `${targetDate}T${timeVal}`,
+      startTime: startVal,
+      endTime,
+      reminder: `${targetDate}T${startVal}`,
     }));
   };
 
-  const currentTimeValue =
-    form.reminder && form.reminder.includes("T")
-      ? form.reminder.split("T")[1].slice(0, 5)
-      : "";
+  const handleEndTimeChange = (endVal) => {
+    setForm((prev) => {
+      const start = prev.startTime || "09:00";
+      const targetDate = prev.dueDate || todayStr;
+      const computedDur = diffMinutesHHMM(start, endVal) ?? (Number(prev.duration) || 60);
+      return {
+        ...prev,
+        dueDate: targetDate,
+        startTime: start,
+        endTime: endVal,
+        duration: computedDur,
+        reminder: `${targetDate}T${start}`,
+      };
+    });
+  };
+
+  const handleDurationPreset = (mins) => {
+    setForm((prev) => {
+      const start = prev.startTime || "18:00";
+      const targetDate = prev.dueDate || todayStr;
+      const { endTime } = addMinutesToTime(start, mins);
+      return {
+        ...prev,
+        dueDate: targetDate,
+        startTime: start,
+        endTime,
+        duration: mins,
+        reminder: `${targetDate}T${start}`,
+      };
+    });
+  };
 
   const save = (e) => {
     e?.preventDefault();
     if (!form.title.trim()) return;
+    const duration = Number(form.duration) || 60;
+    const endTime =
+      form.endTime ||
+      (form.startTime ? addMinutesToTime(form.startTime, duration).endTime : "");
+
     addTask({
       ...form,
       title: form.title.trim(),
-      duration: Number(form.duration) || 60,
+      startTime: form.startTime || null,
+      endTime: endTime || null,
+      duration,
     });
     onClose();
   };
@@ -133,7 +200,6 @@ export default function CreateTaskPanel({
           onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
         />
 
-        {/* Simple 1-tap Date Chips */}
         <div className="panel-chips-section">
           <div className="panel-chips-row">
             <button
@@ -165,9 +231,7 @@ export default function CreateTaskPanel({
                 onClick={() => setCalendarOpen((prev) => !prev)}
               >
                 <CalendarIcon />
-                <span>
-                  {form.dueDate ? formatDate(form.dueDate) : "Pick date"}
-                </span>
+                <span>{form.dueDate ? formatDate(form.dueDate) : "Pick date"}</span>
               </button>
 
               {calendarOpen && (
@@ -175,19 +239,21 @@ export default function CreateTaskPanel({
                   dueDate={form.dueDate}
                   reminder={form.reminder}
                   repeat={form.repeat}
-                  onChangeDueDate={(val) =>
-                    setForm((f) => ({ ...f, dueDate: val }))
-                  }
-                  onChangeReminder={(val) =>
+                  onChangeDueDate={(val) => setDateQuick(val)}
+                  onChangeReminder={(val) => {
+                    const start = val && val.includes("T") ? val.split("T")[1].slice(0, 5) : "";
+                    const { endTime } = start
+                      ? addMinutesToTime(start, form.duration)
+                      : { endTime: "" };
                     setForm((f) => ({
                       ...f,
                       dueDate: f.dueDate || (val ? val.slice(0, 10) : ""),
+                      startTime: start,
+                      endTime,
                       reminder: val,
-                    }))
-                  }
-                  onChangeRepeat={(val) =>
-                    setForm((f) => ({ ...f, repeat: val }))
-                  }
+                    }));
+                  }}
+                  onChangeRepeat={(val) => setForm((f) => ({ ...f, repeat: val }))}
                   onClose={() => setCalendarOpen(false)}
                 />
               )}
@@ -204,39 +270,43 @@ export default function CreateTaskPanel({
             )}
           </div>
 
-          {/* Simple Time + Duration row */}
           <div className="panel-time-row">
-            <label className="panel-time-label" htmlFor="create-task-time">
-              Time
+            <label className="panel-time-label" htmlFor="create-task-start">
+              Start
             </label>
             <input
-              id="create-task-time"
+              id="create-task-start"
               type="time"
               className="panel-time-input"
-              value={currentTimeValue}
-              onChange={(e) => handleTimeInputChange(e.target.value)}
+              value={form.startTime}
+              onChange={(e) => handleStartTimeChange(e.target.value)}
             />
 
-            {timeInfo ? (
-              <div className="panel-duration-group" aria-label="Duration">
-                {DURATION_PRESETS.map((mins) => (
-                  <button
-                    key={mins}
-                    type="button"
-                    className={`dur-chip ${
-                      Number(form.duration) === mins ? "active" : ""
-                    }`}
-                    onClick={() => setForm((f) => ({ ...f, duration: mins }))}
-                  >
-                    {formatDurationLabel(mins)}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <span className="panel-time-hint">
-                Optional — set time &amp; duration for hourly calendar block
-              </span>
-            )}
+            <label className="panel-time-label" htmlFor="create-task-end">
+              End
+            </label>
+            <input
+              id="create-task-end"
+              type="time"
+              className="panel-time-input"
+              value={form.endTime}
+              onChange={(e) => handleEndTimeChange(e.target.value)}
+            />
+
+            <div className="panel-duration-group" aria-label="Duration">
+              {DURATION_PRESETS.map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  className={`dur-chip ${
+                    form.startTime && Number(form.duration) === mins ? "active" : ""
+                  }`}
+                  onClick={() => handleDurationPreset(mins)}
+                >
+                  {formatDurationLabel(mins)}
+                </button>
+              ))}
+            </div>
           </div>
 
           {timeInfo && (
@@ -247,12 +317,8 @@ export default function CreateTaskPanel({
           )}
         </div>
 
-        {/* Clean List Selector */}
         <div className="panel-list-row">
-          <span
-            className="panel-list-dot"
-            style={{ background: activeListColor.dot }}
-          />
+          <span className="panel-list-dot" style={{ background: activeListColor.dot }} />
           <select
             className="panel-list-select"
             value={form.listId}
@@ -276,7 +342,6 @@ export default function CreateTaskPanel({
           </button>
         </div>
 
-        {/* Progressive Disclosure: Extra fields only when needed */}
         {showMore && (
           <div className="panel-extra">
             <textarea
@@ -284,9 +349,7 @@ export default function CreateTaskPanel({
               placeholder="Add notes or description..."
               rows={2}
               value={form.description}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, description: e.target.value }))
-              }
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             />
 
             <div className="panel-extra-row">
@@ -295,9 +358,7 @@ export default function CreateTaskPanel({
                 <select
                   id="create-task-repeat"
                   value={form.repeat}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, repeat: e.target.value }))
-                  }
+                  onChange={(e) => setForm((f) => ({ ...f, repeat: e.target.value }))}
                 >
                   {REPEAT_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -310,9 +371,7 @@ export default function CreateTaskPanel({
               <button
                 type="button"
                 className={`quick-chip star-chip ${form.starred ? "active" : ""}`}
-                onClick={() =>
-                  setForm((f) => ({ ...f, starred: !f.starred }))
-                }
+                onClick={() => setForm((f) => ({ ...f, starred: !f.starred }))}
               >
                 <StarIcon />
                 <span>{form.starred ? "Starred" : "Star"}</span>
@@ -325,11 +384,7 @@ export default function CreateTaskPanel({
           <button type="button" className="text-btn" onClick={onClose}>
             Cancel
           </button>
-          <button
-            type="submit"
-            className="primary-btn"
-            disabled={!form.title.trim()}
-          >
+          <button type="submit" className="primary-btn" disabled={!form.title.trim()}>
             Save task
           </button>
         </div>

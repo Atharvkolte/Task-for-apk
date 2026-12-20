@@ -113,14 +113,16 @@
   .sidebar-backdrop {
     display: block;
     position: fixed;
-    inset: 0;
+    inset: 108px 0 0 0;
     background: rgba(0, 0, 0, 0.56);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     z-index: 90;
   }
 
   .sidebar {
     position: fixed;
-    inset: 0 auto 0 0;
+    inset: 108px auto 0 0;
     z-index: 100;
     width: 280px;
     padding: 16px 12px calc(20px + env(safe-area-inset-bottom));

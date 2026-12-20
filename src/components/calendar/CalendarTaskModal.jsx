@@ -68,13 +68,16 @@ export default function CalendarTaskModal({ taskId, onClose }) {
 
   const changeTaskDate = (date) => {
     if (!date) {
-      updateTask(task.id, { dueDate: "", reminder: "", reminded: false });
+      updateTask(task.id, { dueDate: "", startTime: null, endTime: null, reminder: "", reminded: false });
       return;
     }
     const reminder = task.reminder || "";
+    const nextReminder = reminder.includes("T") ? `${date}${reminder.slice(10)}` : reminder;
     updateTask(task.id, {
       dueDate: date,
-      ...(reminder.includes("T") ? { reminder: `${date}${reminder.slice(10)}` } : {}),
+      ...(reminder.includes("T")
+        ? { reminder: nextReminder, startTime: nextReminder.slice(11, 16) }
+        : {}),
       reminded: false,
     });
   };
@@ -83,8 +86,11 @@ export default function CalendarTaskModal({ taskId, onClose }) {
     const reminderDate = /^\d{4}-\d{2}-\d{2}T/.test(reminder)
       ? reminder.slice(0, 10)
       : "";
+    const startTime = /^\d{4}-\d{2}-\d{2}T/.test(reminder) ? reminder.slice(11, 16) : null;
     updateTask(task.id, {
       reminder,
+      startTime,
+      ...(!startTime ? { endTime: null } : {}),
       ...(reminderDate ? { dueDate: reminderDate } : {}),
       reminded: false,
     });

@@ -6,6 +6,7 @@ import ConfirmDialog from "../common/ConfirmDialog.jsx";
 import TaskDetails from "./TaskDetails.jsx";
 import CalendarPopover from "./CalendarPopover.jsx";
 import { isOverdue, formatDate } from "../../utils/date.js";
+import { formatTimeRange } from "../calendar/calendarUtils.js";
 import "./TaskItem.css";
 
 export default function TaskItem({ task }) {
@@ -136,7 +137,7 @@ export default function TaskItem({ task }) {
           )}
           {task.reminder && (
             <span className="badge">
-              <BellIcon />
+              <BellIcon /> {formatTimeRange(task.reminder, task.duration || 60)}
             </span>
           )}
           {task.repeat !== "none" && (
@@ -196,15 +197,25 @@ export default function TaskItem({ task }) {
                 } else if (nextReminder.includes("T")) {
                   nextReminder = `${val}T${nextReminder.split("T")[1]}`;
                 }
-                updateTask(task.id, { dueDate: val, reminder: nextReminder, reminded: false });
+                const startTime = nextReminder && nextReminder.includes("T") ? nextReminder.slice(11, 16) : null;
+                updateTask(task.id, {
+                  dueDate: val,
+                  reminder: nextReminder,
+                  startTime,
+                  ...(!startTime ? { endTime: null } : {}),
+                  reminded: false,
+                });
               }}
-              onChangeReminder={(val) =>
+              onChangeReminder={(val) => {
+                const startTime = val && val.includes("T") ? val.slice(11, 16) : null;
                 updateTask(task.id, {
                   dueDate: task.dueDate || (val && val.includes("T") ? val.slice(0, 10) : ""),
                   reminder: val,
+                  startTime,
+                  ...(!startTime ? { endTime: null } : {}),
                   reminded: false,
-                })
-              }
+                });
+              }}
               onChangeRepeat={(val) => updateTask(task.id, { repeat: val })}
               onClose={() => setCalendarOpen(false)}
             />

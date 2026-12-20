@@ -6,7 +6,42 @@ const toLocalDateTime = (value) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
+const normalizeTimeHHMM = (value) => {
+  if (!value || typeof value !== "string") return "";
+  const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return "";
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h < 0 || h > 23 || m < 0 || m > 59) return "";
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+};
+
+const deriveStartTimeFromReminder = (reminderLocal) => {
+  const match = typeof reminderLocal === "string" && reminderLocal.match(/T(\d{2}:\d{2})/);
+  return match ? match[1] : "";
+};
+
+const computeEndTimeHHMM = (startTime, durationMinutes) => {
+  const start = normalizeTimeHHMM(startTime);
+  const mins = Number(durationMinutes);
+  if (!start || !Number.isFinite(mins) || mins <= 0) return "";
+  const [h, m] = start.split(":").map(Number);
+  const total = (h * 60 + m + Math.round(mins)) % (24 * 60);
+  const endH = Math.floor(total / 60);
+  const endM = total % 60;
+  return `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
+};
+
 export function taskFromApi(task) {
+  const reminder = toLocalDateTime(task.reminder_at);
+  const duration = task.duration_minutes ?? 60;
+  const startTime =
+    normalizeTimeHHMM(task.start_time ?? task.startTime) ||
+    deriveStartTimeFromReminder(reminder);
+  const endTime =
+    normalizeTimeHHMM(task.end_time ?? task.endTime) ||
+    computeEndTimeHHMM(startTime, duration);
+
   return {
     id: task.id,
     listId: task.list_id,
@@ -15,8 +50,10 @@ export function taskFromApi(task) {
     completed: task.completed,
     starred: task.starred,
     dueDate: task.due_date || "",
-    reminder: toLocalDateTime(task.reminder_at),
-    duration: task.duration_minutes ?? 60,
+    startTime,
+    endTime,
+    reminder,
+    duration,
     reminded: task.reminded,
     repeat: task.repeat || "none",
     subtasks: (task.subtasks || []).map((subtask) => ({
@@ -43,6 +80,8 @@ const TASK_FIELDS = {
   completed: "completed",
   starred: "starred",
   dueDate: "due_date",
+  startTime: "start_time",
+  endTime: "end_time",
   reminder: "reminder_at",
   duration: "duration_minutes",
   reminded: "reminded",
@@ -55,6 +94,7 @@ export function taskToApi(task) {
     const apiKey = TASK_FIELDS[key] || key;
     if (key === "reminder") payload[apiKey] = toReminderTimestamp(value);
     else if (key === "dueDate") payload[apiKey] = value || null;
+    else if (key === "startTime" || key === "endTime") payload[apiKey] = normalizeTimeHHMM(value) || null;
     else payload[apiKey] = value;
   }
   return payload;

@@ -1,4 +1,4 @@
-import { parseISODate, parseReminderTime, getTaskDateISO } from "../../utils/date.js";
+import { parseISODate, parseReminderTime, getTaskDateISO, addMinutesToTime } from "../../utils/date.js";
 
 export const LIST_COLORS = [
   { bg: "rgba(11, 79, 122, 0.52)", border: "#4da3e0", text: "#8fd3ff", dot: "#4da3e0" },
@@ -159,11 +159,20 @@ export function sortDayTasks(dayTasks) {
   });
 }
 
-export function rescheduleTaskPatch(task, targetISO, targetHour = null) {
+export function formatMinutesToSlotISO(dateISO, totalMinutes) {
+  const clamped = Math.max(0, Math.min(1425, totalMinutes));
+  const hh = String(Math.floor(clamped / 60)).padStart(2, "0");
+  const mm = String(clamped % 60).padStart(2, "0");
+  return `${dateISO}T${hh}:${mm}`;
+}
+
+export function rescheduleTaskPatch(task, targetISO, targetHour = null, targetMinutes = null) {
   const prevTime = parseReminderTime(task.reminder);
   let nextReminder = "";
 
-  if (targetHour !== null) {
+  if (typeof targetMinutes === "number" && !Number.isNaN(targetMinutes)) {
+    nextReminder = formatMinutesToSlotISO(targetISO, targetMinutes);
+  } else if (targetHour !== null) {
     nextReminder = formatSlotTimeISO(targetISO, targetHour);
   } else if (prevTime) {
     const hh = String(prevTime.hour24).padStart(2, "0");
@@ -171,9 +180,15 @@ export function rescheduleTaskPatch(task, targetISO, targetHour = null) {
     nextReminder = `${targetISO}T${hh}:${mm}`;
   }
 
+  const startTime = nextReminder ? nextReminder.slice(11, 16) : null;
+  const duration = Math.max(15, Number(task?.duration) || 60);
+  const endTime = startTime ? addMinutesToTime(startTime, duration).endTime : null;
+
   return {
     dueDate: targetISO,
     reminder: nextReminder,
+    startTime,
+    endTime,
     reminded: false,
   };
 }

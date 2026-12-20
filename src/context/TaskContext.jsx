@@ -61,6 +61,9 @@ export function TaskProvider({ children }) {
       setError("Your task lists are still loading");
       return;
     }
+    const duration = Number(data.duration) || 60;
+    const startTime = data.startTime || "";
+    const endTime = data.endTime || "";
     const payload = taskToApi({
       title: data.title || "",
       description: data.description || "",
@@ -68,19 +71,41 @@ export function TaskProvider({ children }) {
       completed: Boolean(data.completed),
       starred: Boolean(data.starred),
       dueDate: data.dueDate || null,
+      startTime: startTime || null,
+      endTime: endTime || null,
       reminder: data.reminder || null,
-      duration: Number(data.duration) || 60,
+      duration,
       reminded: Boolean(data.reminded),
       repeat: data.repeat && data.repeat !== "none" ? data.repeat : null,
     });
     return report(() => todoAPI.createTask(payload), (row) => setTasks((all) => [...all, taskFromApi(row)]));
   };
 
-  const updateTask = (id, changes) =>
-    report(() => todoAPI.updateTask(id, taskToApi(changes)), (row) => {
+  const updateTask = (id, changes) => {
+    const existing = tasks.find((task) => task.id === id);
+    const nextChanges = { ...changes };
+
+    if (
+      ("startTime" in nextChanges || "endTime" in nextChanges) &&
+      !("duration" in nextChanges) &&
+      existing
+    ) {
+      const start = nextChanges.startTime ?? existing.startTime;
+      const end = nextChanges.endTime ?? existing.endTime;
+      if (start && end) {
+        const [sh, sm] = start.split(":").map(Number);
+        const [eh, em] = end.split(":").map(Number);
+        let diff = (eh * 60 + em) - (sh * 60 + sm);
+        if (diff <= 0) diff += 24 * 60;
+        nextChanges.duration = diff;
+      }
+    }
+
+    return report(() => todoAPI.updateTask(id, taskToApi(nextChanges)), (row) => {
       const updated = taskFromApi(row);
       setTasks((all) => all.map((task) => (task.id === id ? updated : task)));
     });
+  };
 
   const deleteTask = (id) =>
     report(() => todoAPI.deleteTask(id), () => setTasks((all) => all.filter((task) => task.id !== id)));

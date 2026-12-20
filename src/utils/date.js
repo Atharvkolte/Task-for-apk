@@ -136,3 +136,61 @@ export function nextDueDate(current, repeat) {
   }
   return iso(base);
 }
+
+export const formatTime12h = (hhmm) => {
+  if (!hhmm || typeof hhmm !== "string") return "";
+  const match = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return hhmm;
+  const h24 = Number(match[1]);
+  const min = Number(match[2]);
+  if (h24 < 0 || h24 > 23 || min < 0 || min > 59) return hhmm;
+  const period = h24 >= 12 ? "PM" : "AM";
+  const h12 = h24 % 12 || 12;
+  return `${h12}:${String(min).padStart(2, "0")} ${period}`;
+};
+
+export const addMinutesToTime = (hhmm, minutesToAdd) => {
+  if (!hhmm) return { endTime: "", crossesMidnight: false };
+  const match = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return { endTime: "", crossesMidnight: false };
+  const startTotal = Number(match[1]) * 60 + Number(match[2]);
+  const delta = Math.max(0, Number(minutesToAdd) || 0);
+  const rawEnd = startTotal + delta;
+  const crossesMidnight = rawEnd >= 24 * 60;
+  const wrapped = rawEnd % (24 * 60);
+  const endH = Math.floor(wrapped / 60);
+  const endM = wrapped % 60;
+  return {
+    endTime: `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`,
+    crossesMidnight,
+  };
+};
+
+export const formatDurationLabel = (minutes) => {
+  const m = Number(minutes);
+  if (!Number.isFinite(m) || m <= 0) return "";
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  if (h && rem) return `${h}h ${rem}m`;
+  if (h) return `${h}h`;
+  return `${rem}m`;
+};
+
+export const formatTimeRange = (startTime, endTimeOrDuration) => {
+  if (!startTime) return "";
+  const startLabel = formatTime12h(startTime);
+  let endTime = "";
+  let crossesMidnight = false;
+  if (typeof endTimeOrDuration === "number") {
+    const res = addMinutesToTime(startTime, endTimeOrDuration);
+    endTime = res.endTime;
+    crossesMidnight = res.crossesMidnight;
+  } else if (typeof endTimeOrDuration === "string" && endTimeOrDuration) {
+    endTime = endTimeOrDuration;
+    const [sh, sm] = startTime.split(":").map(Number);
+    const [eh, em] = endTime.split(":").map(Number);
+    crossesMidnight = (eh * 60 + em) <= (sh * 60 + sm);
+  }
+  if (!endTime) return startLabel;
+  return `${startLabel} – ${formatTime12h(endTime)}${crossesMidnight ? " (+1d)" : ""}`;
+};

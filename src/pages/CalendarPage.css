@@ -109,6 +109,27 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  touch-action: pan-y;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  will-change: transform;
+}
+
+.cal-surface.swipe-next {
+  animation: calSlideNext 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cal-surface.swipe-prev {
+  animation: calSlidePrev 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes calSlideNext {
+  0% { transform: translateX(28px); opacity: 0.72; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes calSlidePrev {
+  0% { transform: translateX(-28px); opacity: 0.72; }
+  100% { transform: translateX(0); opacity: 1; }
 }
 
 /* Week & Day Time Grid */
@@ -220,6 +241,31 @@
 
 .cal-allday-cell.drag-over {
   background: rgba(11, 79, 122, 0.25);
+}
+
+.cal-col-allday-btn,
+.cal-month-allday-btn {
+  align-self: center;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.cal-day-col-head:hover .cal-col-allday-btn,
+.cal-col-allday-btn:focus-visible,
+.cal-month-cell:hover .cal-month-allday-btn,
+.cal-month-allday-btn:focus-visible {
+  opacity: 1;
+}
+
+.cal-col-allday-btn:hover,
+.cal-month-allday-btn:hover {
+  background: var(--surface);
+  color: var(--text);
 }
 
 .cal-timegrid-scroll {
@@ -335,8 +381,8 @@
   left: 3px;
   right: 4px;
   border-radius: 7px;
-  border: 1.5px dashed var(--blue-text);
-  background: rgba(11, 79, 122, 0.48);
+  border: 1.5px dashed #8fd3ff;
+  background: rgba(6, 55, 88, 0.94);
   color: #fff;
   padding: 4px 8px;
   font-size: 12px;
@@ -347,12 +393,16 @@
 
 .cal-drag-preview-title {
   font-weight: 600;
-  color: var(--blue-text);
+  color: #8fd3ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cal-drag-preview-time {
   font-size: 11px;
-  opacity: 0.92;
+  color: #e8f6ff;
+  opacity: 0.95;
 }
 
 .cal-unscheduled-pill {
@@ -373,6 +423,12 @@
 .cal-timed-event:hover {
   filter: brightness(1.12);
   z-index: 3;
+}
+
+.cal-timed-event.dragging,
+.cal-task-chip.dragging {
+  opacity: 0.45;
+  outline: 1.5px dashed rgba(143, 211, 255, 0.75);
 }
 
 .cal-timed-event.completed {
@@ -815,11 +871,13 @@
   }
 
   .cal-toolbar-left {
-    gap: 8px;
+    width: 100%;
+    gap: 6px;
   }
 
   .cal-toolbar-title {
     font-size: 15px;
+    flex: 1;
   }
 
   .cal-toolbar-right {
@@ -850,25 +908,38 @@
     width: 44px;
   }
 
+  .cal-month-grid {
+    grid-template-rows: none;
+    grid-auto-rows: minmax(82px, 1fr);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .cal-month-cell {
     padding: 4px;
-    min-height: 52px;
+    min-height: 82px;
+    overflow: hidden;
   }
 
   .cal-month-date-num {
-    width: 40px;
-    height: 40px;
+    width: 30px;
+    height: 30px;
     font-size: 12px;
-  }
-
-  .cal-month-add-btn {
-    width: 40px;
-    height: 40px;
-    opacity: 1;
   }
 
   .cal-task-chip.compact {
     padding: 2px 4px;
     font-size: 10.5px;
+  }
+
+  .cal-col-allday-btn,
+  .cal-month-allday-btn,
+  .cal-month-add-btn {
+    opacity: 1;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-grid;
+    place-items: center;
+    font-size: 11px;
   }
 }
