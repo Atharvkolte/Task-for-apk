@@ -1,0 +1,46 @@
+/* Reset, global element defaults and the app shell. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; transition: background-color .35s ease, color .35s ease; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+input, select, textarea { background: transparent; border: 0; outline: 0; }
+input, select, textarea { font-size: 16px; }
+:focus-visible { outline: 2px solid var(--blue-text); outline-offset: 2px; }
+.grow { flex: 1; }
+
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  background: var(--bg);
+  color: var(--text);
+  transition: background-color .35s ease, color .35s ease;
+}
+.app-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.topbar, .sidebar, .main, .list-card, .cal-main, .streak-page, .mobile-primary-nav,
+.modal, .modal-card, .theme-picker {
+  transition: background-color .32s ease, color .32s ease, border-color .32s ease;
+}
+.coming-soon { padding: 40px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.account-page {width:min(100%,650px); margin:0 auto; padding:28px; overflow:auto; overflow-wrap:anywhere}
+.account-page button,.account-page select {display:block; padding:14px; margin:16px 0; background:var(--surface); border-radius:12px; text-transform:capitalize}
+.account-page a,.account-links a {color:var(--blue-text)}
+.account-links {display:flex; gap:18px}
+.account-links a {padding:10px 0}
+@media(max-width:720px) {
+  .app .mobile-primary-nav {background:var(--bg); padding:4px 10px; border-bottom:1px solid var(--line)}
+  .app .sidebar .nav-item,.app .sidebar .create-btn {min-height:44px}
+  .app .theme-picker {max-height:75dvh; overflow:auto}
+  .account-page {padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+}

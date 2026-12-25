@@ -1,0 +1,35 @@
+.auth-shell {
+  min-height: 100dvh; display: grid; place-items: center;
+  padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 0%, var(--accent-soft), transparent 62%), var(--bg);
+  overflow-y: auto; height: 100dvh;
+}
+.auth-card {
+  width: min(100%, 414px); padding: clamp(22px, 6vw, 36px);
+  border: 1px solid var(--line); background: var(--card); border-radius: 24px;
+  box-shadow: 0 22px 65px #0003;
+}
+.auth-brand { display:flex; align-items:center; gap:10px; font-weight:750; font-size:21px; }
+.auth-card h1 { margin: 26px 0 7px; font-size:clamp(23px,6vw,28px); letter-spacing:-.04em; }
+.auth-card p, .auth-card small, .account-section small { color:var(--muted); line-height:1.5; }
+.auth-card p { margin:0 0 20px; font-size:14px; }
+.auth-card p[role=alert] { background:var(--accent-soft); color:var(--text); padding:10px; border-radius:10px; }
+.auth-card label { display:block; margin-top:16px; font-size:14px; font-weight:600; }
+.auth-card input { display:block; background:var(--field); border:1px solid var(--line); border-radius:11px; padding:12px; width:100%; margin-top:7px; font-weight:400; }
+.auth-card input:focus { outline:2px solid var(--accent); }
+.auth-password { position:relative; }
+.auth-password input { padding-right:70px; }
+.auth-password button { position:absolute; right:6px; top:0; height:100%; color:var(--accent); font-size:13px; }
+.auth-card small { display:block; font-size:12px; margin-top:7px; }
+.auth-card small:last-child { text-align:center; }
+.auth-primary,.auth-guest,.auth-link,.account-section button { width:100%; min-height:44px; border-radius:11px; font-weight:650; }
+.auth-primary,.account-section button { color:var(--on-accent); background:var(--accent); margin-top:18px; }
+.auth-link { color:var(--accent); font-size:14px; margin-top:4px; }
+.auth-guest { border:1px solid var(--line); background:var(--surface); }
+.auth-divider { display:flex; align-items:center; gap:12px; color:var(--muted); font-size:12px; margin:6px 0 16px; }
+.auth-divider::before,.auth-divider::after { content:""; flex:1; height:1px; background:var(--line); }
+.auth-card button:disabled { opacity:.6; cursor:wait; }
+.auth-card button:hover:not(:disabled),.account-section button:hover { filter:brightness(1.12); }
+.theme-control .theme-picker { max-height:calc(100dvh - 100px - env(safe-area-inset-top)); overflow-y:auto; }
+.account-section { display:grid; gap:4px; overflow-wrap:anywhere; padding-bottom:14px; margin-bottom:14px; border-bottom:1px solid var(--line); }
+.account-section button { margin-top:5px; font-size:14px; min-height:38px; }

@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: taskly-api-staging-spy18
+    runtime: python
+    plan: free
+    region: singapore
+    branch: online_plugins
+    rootDir: backend
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: ENVIRONMENT
+        value: production
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: '["https://taskly-staging-spy18.vercel.app","https://localhost"]'
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false
+
