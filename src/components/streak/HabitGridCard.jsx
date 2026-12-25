@@ -126,6 +126,7 @@ export default function HabitGridCard({
               <button
                 type="button"
                 className={`habit-step-btn plus ${todayProg.completed ? "checked" : ""}`}
+                disabled={todayProg.completed}
                 onClick={() => stepHabitCount(habit.id, 1, todayStr)}
                 aria-label="Increase count"
               >

@@ -282,7 +282,7 @@ export default function CalendarTaskModal({ taskId, onClose }) {
             <div key={s.id} className={`cal-modal-subtask ${s.done ? "completed" : ""}`}>
               <button
                 type="button"
-                className="check small"
+                className={`check small ${s.done ? "checked-state" : ""}`}
                 onClick={() => toggleSubtask(task.id, s.id)}
                 aria-label="Toggle subtask"
               />

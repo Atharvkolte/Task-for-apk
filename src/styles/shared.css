@@ -18,3 +18,5 @@
     .check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease; }
     .check:hover { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.08); }
     .check.small { width: 16px; height: 16px; }
+    .check.checked-state { display:grid; place-items:center; background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+    .check.checked-state:empty::after { content:""; width:5px; height:9px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg); }

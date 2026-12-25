@@ -12,15 +12,16 @@ export const HABIT_COLORS = [
 export const HABIT_EMOJIS = ["🔥", "💻", "📚", "💧", "🏃", "🧘", "✍️", "🥗", "🛌", "🎯"];
 
 export function getHabitColor(colorId) {
+  if (/^#[0-9a-f]{6}$/i.test(colorId)) return { hex: colorId, soft: colorId + "33" };
   return HABIT_COLORS.find((c) => c.id === colorId) || HABIT_COLORS[0];
 }
 
 export function getHabitProgress(habit, dateISO) {
   const raw = habit.logs?.[dateISO] || 0;
-  const target = habit.type === "check" ? 1 : Math.max(1, Number(habit.target) || 1);
+  const target = habit.type === "check" ? 1 : Math.max(habit.type === "timer" ? 1 / 60 : 1, Number(habit.target) || 1);
   const ratio = Math.min(1, raw / target);
   const completed = raw >= target;
-  return { value: raw, target, ratio, completed };
+  return { value: habit.type === "count" ? Math.min(raw, target) : raw, target, ratio, completed };
 }
 
 export function getHeatLevel(ratio) {
@@ -89,9 +90,9 @@ export function formatLoggedMinutes(minutes) {
   const secs = totalSec % 60;
 
   if (hours > 0) {
-    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+    return [`${hours}h`, mins && `${mins}m`, secs && `${secs}s`].filter(Boolean).join(" ");
   }
-  if (secs > 0 && mins < 10) {
+  if (secs > 0) {
     return `${mins}m ${secs}s`;
   }
   return `${mins}m`;

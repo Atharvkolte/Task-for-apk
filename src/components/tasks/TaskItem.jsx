@@ -1,7 +1,7 @@
 // One task row: click row to open dropdown, live rename title as you type or press Enter.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
-import { StarIcon, AlertIcon, CalendarIcon, BellIcon, RepeatIcon, TrashIcon } from "../common/Icons.jsx";
+import { StarIcon, AlertIcon, CalendarIcon, BellIcon, RepeatIcon, TrashIcon, CheckIcon } from "../common/Icons.jsx";
 import ConfirmDialog from "../common/ConfirmDialog.jsx";
 import TaskDetails from "./TaskDetails.jsx";
 import CalendarPopover from "./CalendarPopover.jsx";
@@ -16,6 +16,21 @@ export default function TaskItem({ task }) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef(null);
+  useEffect(() => {
+    if (!actionsOpen) return;
+    const close = (event) => {
+      if (!actionsRef.current?.contains(event.target)) setActionsOpen(false);
+    };
+    const escape = (event) => { if (event.key === "Escape") setActionsOpen(false); };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [actionsOpen]);
   const canDrag =
     typeof window !== "undefined" &&
     typeof navigator !== "undefined" &&
@@ -91,13 +106,14 @@ export default function TaskItem({ task }) {
       >
         <button
           type="button"
-          className="check"
-          aria-label="Complete task"
+          className="check task-check"
+          aria-label={task.completed ? "Mark task incomplete" : "Complete task"}
+          aria-pressed={task.completed}
           onClick={(e) => {
             e.stopPropagation();
             toggleTask(task.id);
           }}
-        />
+        >{task.completed && <CheckIcon size={13} />}</button>
 
         {open ? (
           <input
@@ -152,17 +168,32 @@ export default function TaskItem({ task }) {
           )}
         </span>
 
-        <div className="row-actions" onClick={(e) => e.stopPropagation()}>
+        <div className="row-actions" ref={actionsRef} onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             className={`row-cal-btn ${hasSchedule ? "set" : ""} ${calendarOpen ? "open" : ""}`}
             aria-label="Schedule date"
             title="Schedule date"
-            onClick={() => setCalendarOpen((prev) => !prev)}
+            onClick={() => { setActionsOpen(false); setCalendarOpen((prev) => !prev); }}
           >
             <CalendarIcon />
           </button>
 
+          <button
+            type="button"
+            className="mobile-task-more"
+            aria-label="More task actions"
+            aria-expanded={actionsOpen}
+            onClick={() => { setCalendarOpen(false); setActionsOpen(prev => !prev); }}
+          >⋯</button>
+          {actionsOpen && <div className="mobile-task-menu">
+            <button type="button" onClick={() => { updateTask(task.id, { starred: !task.starred }); setActionsOpen(false); }}>
+              <StarIcon /> {task.starred ? "Unstar" : "Star"}
+            </button>
+            <button type="button" onClick={() => { setActionsOpen(false); setCalendarOpen(false); setConfirmDeleteOpen(true); }}>
+              <TrashIcon /> Delete
+            </button>
+          </div>}
           <button
             type="button"
             className="row-delete-btn"

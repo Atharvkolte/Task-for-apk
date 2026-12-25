@@ -35,8 +35,11 @@
 }
 
 .completed .check {
-  background: var(--muted);
-  border-color: var(--muted);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
 }
 
 .completed .task-title {
@@ -175,25 +178,56 @@
   fill: #f5b942;
 }
 
+.mobile-task-more, .mobile-task-menu { display: none; }
+
 @media (max-width: 720px) {
   .task-row {
-    gap: 8px;
-    padding: 8px 4px;
+    gap: 6px;
+    padding: 4px 2px;
+    min-width: 0;
   }
 
   .task-inline-input {
     font-size: 16px;
   }
 
-  .check {
+  .task-row .task-check {
     position: relative;
-    padding: 11px;
-    margin: -11px -4px -11px -6px;
-    background-clip: content-box;
-    min-width: 40px;
-    min-height: 40px;
+    width: 36px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
     display: grid;
     place-items: center;
+    transform: none;
+  }
+
+  .task-check::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--muted);
+    border-radius: 50%;
+    box-sizing: border-box;
+  }
+
+  .completed .task-check::before {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .completed .task-row .task-check {
+    background: transparent;
+  }
+  .task-check svg {
+    position: absolute;
+    color: var(--on-accent);
+  }
+
+  .task-title {
+    overflow-wrap: anywhere;
+    padding: 4px 0;
   }
 
   .badges {
@@ -204,11 +238,39 @@
     gap: 0;
   }
 
-  .row-cal-btn,
-  .row-delete-btn,
-  .star {
+  .row-cal-btn, .mobile-task-more {
     opacity: 1;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 44px;
+  }
+
+  .row-actions .row-delete-btn, .row-actions .star { display: none; }
+  .mobile-task-more {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 24px;
+    border-radius: 8px;
+  }
+  .mobile-task-menu {
+    display: grid;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 10;
+    min-width: 130px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 6px 20px #0004;
+  }
+  .mobile-task-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px;
+    text-align: left;
   }
 }
