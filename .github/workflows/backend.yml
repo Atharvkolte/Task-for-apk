@@ -1,0 +1,38 @@
+name: Backend dependencies
+
+on:
+  push:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.13'
+      - run: uv lock --check
+      - run: uv sync --locked
+      - name: Check requirements against the lockfile
+        run: |
+          uv export --frozen --format requirements-txt --no-dev --no-emit-project -o requirements.txt
+          git diff --exit-code -- requirements.txt
+      - name: Verify production dependencies independently
+        run: |
+          python -m venv "$RUNNER_TEMP/production"
+          source "$RUNNER_TEMP/production/bin/activate"
+          python -m pip install --require-hashes -r requirements.txt
+          python -m pip check
+          python -c "import fastapi, pydantic_settings, uvicorn"
