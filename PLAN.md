@@ -1,6 +1,6 @@
 # Taskly implementation plan
 
-**Status — Phase 8 implemented. Web checks and Android debug build passed. Android device verification remains pending.** The directory trees show the intended layout after implementation. Create files as their features arrive.
+**Status — Phase 9 deployed and verified on staging. Android device testing remains pending for Phase 10.** The directory trees show the intended layout after implementation. Create files as their features arrive.
 
 ## Agreed decisions
 
@@ -321,11 +321,15 @@ Phase 8 verification — All three frontend tests passed. An isolated Edge profi
 
 ### 9. Deploy a staging environment
 
-- [ ] Configure Vercel with root `frontend`, install `npm ci`, build `npm run build`, output `dist` and SPA rewrites.
-- [ ] Configure Render with root `backend`, an available Python 3.12 patch, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT` and health path `/health`.
+- [x] Configure Vercel with root `frontend`, install `npm ci`, build `npm run build`, output `dist` and SPA rewrites.
+- [x] Configure Render with root `backend`, an available Python 3.12 patch, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT` and health path `/health`.
 - [x] Create the isolated Neon staging branch, apply revision `0005` and verify the API role has insert and sequence access.
-- [ ] Configure deployment secrets, allowed web and native origins, HTTPS, migrations and rollback procedures.
-- [ ] **Verify** deployed API connectivity, authentication, cookie behavior, deep links and migration status before sharing staging builds.
+- [x] Configure deployment secrets, allowed web and native origins, HTTPS, migrations and rollback procedures.
+- [x] **Verify** deployed API connectivity, authentication, cookie behavior, deep links and migration status before sharing staging builds.
+
+[Staging site](https://taskly-staging-spy18.vercel.app) · [API health](https://taskly-api-staging-spy18.onrender.com/health) · [Deployment and rollback](docs/staging.md)
+
+Phase 9 verification — Both HTTPS health checks passed. Browser checks covered registration, secure HttpOnly Strict cookie rotation, sign-out, sign-in, guest mode and deep links. One sample task synced to Neon at revision 0005. CORS accepted the website and Android origins and rejected an unrelated origin.
 
 ### 10. Validate cross-device behavior
 
