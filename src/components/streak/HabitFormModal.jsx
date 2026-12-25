@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CloseIcon } from "../common/Icons.jsx";
-import { HABIT_COLORS, HABIT_EMOJIS } from "../../utils/habits.js";
+import { getHabitColor, HABIT_COLORS, HABIT_EMOJIS } from "../../utils/habits.js";
 import "./HabitModals.css";
 
 export default function HabitFormModal({ open, initialHabit = null, onClose, onSave }) {
@@ -63,7 +63,7 @@ export default function HabitFormModal({ open, initialHabit = null, onClose, onS
       emoji,
       color,
       type,
-      target: type === "check" ? 1 : Math.max(1, Number(target) || 1),
+      target: type === "check" ? 1 : Number(target),
       unit: type === "check" ? "" : unit.trim(),
     });
     onClose();
@@ -113,10 +113,16 @@ export default function HabitFormModal({ open, initialHabit = null, onClose, onS
           </div>
         </div>
 
+        <label className="habit-target-field">Custom emoji or symbol
+          <input placeholder="Paste an emoji or symbol" maxLength={24}
+            value={HABIT_EMOJIS.includes(emoji) ? "" : emoji}
+            onChange={event => setEmoji(event.target.value)} />
+        </label>
         {/* Color Picker */}
         <div className="habit-form-group">
           <span className="habit-form-label">Color</span>
           <div className="habit-color-row">
+            <label className="custom-habit-color">Custom <input type="color" value={getHabitColor(color).hex} onChange={event => setColor(event.target.value)} /></label>
             {HABIT_COLORS.map((c) => (
               <button
                 key={c.id}
@@ -152,7 +158,22 @@ export default function HabitFormModal({ open, initialHabit = null, onClose, onS
           </div>
         </div>
 
-        {type !== "check" && (
+        {type === "timer" && <fieldset className="habit-duration"><legend>Daily timer goal</legend>
+          {[["Hours", 3600], ["Minutes", 60], ["Seconds", 1]].map(([label, scale]) => {
+            const total = Math.round(target * 60);
+            const part = Math.floor(total / scale) % (scale === 3600 ? Infinity : 60);
+            return <label key={label} className="habit-target-field">{label}
+              <input type="number" min="0" max={scale === 3600 ? 999 : 59} inputMode="numeric"
+                value={part || ""} placeholder="0" onChange={event => {
+                  const next = Number(event.target.value);
+                  if (Number.isInteger(next) && next >= 0 && next <= (scale === 3600 ? 999 : 59)) {
+                    setTarget((total + (next - part) * scale) / 60);
+                  }
+                }} />
+            </label>;
+          })}
+        </fieldset>}
+        {type === "count" && (
           <div className="habit-target-row">
             <div className="habit-target-field">
               <label htmlFor="habit-target-input">Daily goal</label>
@@ -182,7 +203,7 @@ export default function HabitFormModal({ open, initialHabit = null, onClose, onS
           <button type="button" className="text-btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="primary-btn" disabled={!name.trim()}>
+          <button type="submit" className="primary-btn" disabled={!name.trim() || target <= 0}>
             {initialHabit ? "Save changes" : "Create habit"}
           </button>
         </div>

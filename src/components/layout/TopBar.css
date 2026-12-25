@@ -55,6 +55,51 @@
 }
 
 .theme-control { position: relative; }
+.theme-picker {
+  max-height: calc(100dvh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.chibi-options {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.chibi-options .theme-options { margin-top: 10px; }
+.chibi-options button { min-height: 48px; overflow-wrap: anywhere; }
+.chibi-options img { width: 34px; height: 34px; object-fit: contain; }
+.chibi-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background .2s ease;
+}
+.chibi-switch-row:hover { background: var(--hover); }
+.chibi-switch-row > span:first-child { display: grid; gap: 3px; }
+.chibi-switch-row strong { font-size: 13px; }
+.chibi-switch-row small { color: var(--muted); font-size: 11px; }
+.chibi-switch {
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--line);
+  transition: background .2s ease;
+}
+.chibi-switch i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform .22s cubic-bezier(.22,1,.36,1), background .2s ease;
+}
+.chibi-switch-row[aria-checked="true"] .chibi-switch { background: var(--accent); }
+.chibi-switch-row[aria-checked="true"] .chibi-switch i { transform: translateX(18px); background: var(--surface); }
 .theme-toggle { width: 38px; height: 38px; border-radius: 12px; color: var(--muted); }
 .theme-toggle:hover { background: var(--surface); color: var(--accent); }
 .theme-picker { position: absolute; z-index: 120; top: calc(100% + 12px); right: 0; width: 288px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 50px #0005; animation: pickerEnter .2s cubic-bezier(.22,1,.36,1); transform-origin: top right; }
@@ -74,6 +119,11 @@
 .theme-swatch i:nth-child(3) { height:10px; }
 .theme-check { margin-left:auto;color:var(--accent);font-weight:700; }
 .theme-picker-note { margin:12px 2px 0;color:var(--muted);font-size:11.5px; }
+.custom-palette { display:grid; gap:8px; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:12px; }
+.custom-palette label { display:flex; align-items:center; gap:8px; font-size:13px; }
+.custom-palette label span { flex:1; }
+.custom-palette input[type="color"] { width:34px; height:30px; padding:2px; border:1px solid var(--line); border-radius:6px; background:var(--field); cursor:pointer; }
+.custom-palette small { color:var(--muted); font-variant-numeric:tabular-nums; }
 
 /* Premium Live IST Clock Pill */
 .ist-clock {

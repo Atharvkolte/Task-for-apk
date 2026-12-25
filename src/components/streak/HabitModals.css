@@ -279,3 +279,4 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+.habit-duration {display:flex;gap:12px;border:1px solid var(--line);padding:12px;border-radius:12px}.habit-duration label {flex:1;min-width:0}.habit-duration input {width:100%}.custom-habit-color {display:inline-flex;align-items:center;gap:6px}.custom-habit-color input {width:32px;padding:0}

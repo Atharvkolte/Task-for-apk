@@ -32,7 +32,7 @@ function formatTimerClock(totalSeconds) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-export default function StreakPage() {
+export default function StreakPage({ activeTimer, setActiveTimer }) {
   const {
     habits,
     addHabit,
@@ -50,17 +50,9 @@ export default function StreakPage() {
   const [editingHabit, setEditingHabit] = useState(null);
   const [detailHabitId, setDetailHabitId] = useState(null);
   const [habitToDelete, setHabitToDelete] = useState(null);
-  const [activeTimer, setActiveTimer] = useState(null); // { habitId, seconds }
   const [feedbackMap, setFeedbackMap] = useState({}); // { [habitId]: string }
   const feedbackTimersRef = useRef({});
 
-  useEffect(() => {
-    if (!activeTimer) return;
-    const id = setInterval(() => {
-      setActiveTimer((prev) => (prev ? { ...prev, seconds: prev.seconds + 1 } : null));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [activeTimer?.habitId]);
 
   useEffect(() => {
     return () => {
@@ -109,6 +101,7 @@ export default function StreakPage() {
       commitRunningTimer(activeTimer);
     }
     setActiveTimer({ habitId: habit.id, seconds: 0 });
+    window.dispatchEvent(new CustomEvent("habit-progress", { detail: "timer" }));
   };
 
   const handleResetTimer = (habit) => {
@@ -526,7 +519,8 @@ export default function StreakPage() {
                           <button
                             type="button"
                             className={`habit-step-btn plus ${prog.completed ? "checked" : ""}`}
-                            onClick={() => stepHabitCount(habit.id, 1, todayStr)}
+                            disabled={prog.completed}
+                onClick={() => stepHabitCount(habit.id, 1, todayStr)}
                           >
                             <PlusIcon />
                           </button>

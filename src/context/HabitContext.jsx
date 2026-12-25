@@ -16,7 +16,7 @@ function applyWidgetOp(op, value, type, target) {
   if (op.kind === "toggle") {
     return type === "check" ? (value >= 1 ? 0 : 1) : (value > 0 ? 0 : target);
   }
-  if (op.kind === "step") return Math.max(0, round2(value + Number(op.delta || 0)));
+  if (op.kind === "step") return Math.min(type === "count" ? target : Infinity, Math.max(0, round2(value + Number(op.delta || 0))));
   return value;
 }
 
@@ -67,7 +67,7 @@ export function HabitProvider({ children }) {
         emoji: habit.emoji || "",
         color: getHabitColor(habit.color).hex,
         type: habit.type,
-        target: habit.type === "check" ? 1 : Math.max(1, Number(habit.target) || 1),
+        target: habit.type === "check" ? 1 : Math.max(habit.type === "timer" ? 1 / 60 : 1, Number(habit.target) || 1),
         unit: habit.unit || "",
         logs: Object.fromEntries(
           Object.entries(habit.logs || {}).filter(([date, value]) => date >= cutoff && Number(value) > 0)
@@ -100,7 +100,7 @@ export function HabitProvider({ children }) {
       emoji: data.emoji || "🔥",
       color: data.color || "blue",
       type: data.type || "check",
-      target: data.type === "check" ? 1 : Math.max(1, Number(data.target) || 1),
+      target: data.type === "check" ? 1 : Math.max(data.type === "timer" ? 1 / 60 : 1, Number(data.target) || 1),
       unit: data.unit || (data.type === "timer" ? "min" : "") || null,
       schedule: data.schedule || "daily",
     });
@@ -118,18 +118,26 @@ export function HabitProvider({ children }) {
   const deleteHabit = (id) =>
     report(() => habitAPI.deleteHabit(id), () => setHabits((all) => all.filter((habit) => habit.id !== id)));
 
-  const setHabitLog = (id, dateISO = todayISO(), value = 0) =>
-    report(() => habitAPI.setEntry(id, dateISO, Math.max(0, Number(value) || 0)), (entry) => {
+  const setHabitLog = (id, dateISO = todayISO(), value = 0) => {
+    const habit = habitsRef.current.find(item => item.id === id);
+    if (!habit) return;
+    const limit = habit.type === "count" ? habit.target : Infinity;
+    const next = Math.min(limit, Math.max(0, Number(value) || 0));
+    return report(() => habitAPI.setEntry(id, dateISO, next), (entry) => {
+      if (next > (habit.logs?.[dateISO] || 0)) {
+        window.dispatchEvent(new CustomEvent("habit-progress", { detail: habit.type }));
+      }
       setHabits((all) => all.map((habit) => habit.id === id
         ? { ...habit, logs: { ...habit.logs, [dateISO]: Number(entry.value) || 0 } }
         : habit));
     });
+  };
   setLogRef.current = setHabitLog;
 
   const toggleHabitDay = (id, dateISO = todayISO()) => {
     const habit = habits.find((item) => item.id === id);
     if (!habit) return;
-    const target = habit.type === "check" ? 1 : Math.max(1, Number(habit.target) || 1);
+    const target = habit.type === "check" ? 1 : Math.max(habit.type === "timer" ? 1 / 60 : 1, Number(habit.target) || 1);
     const current = Number(habit.logs?.[dateISO]) || 0;
     const value = habit.type === "check"
       ? (current >= 1 ? 0 : 1)
@@ -141,12 +149,12 @@ export function HabitProvider({ children }) {
     const habit = habits.find((item) => item.id === id);
     if (!habit) return;
     const current = Number(habit.logs?.[dateISO]) || 0;
-    const next = Math.max(0, Number((current + delta).toFixed(2)));
+    const next = habit.type === "timer" ? Math.round((current + delta) * 60) / 60 : Math.min(current, habit.target) + delta;
     return setHabitLog(id, dateISO, next);
   };
 
   const addTimerSeconds = (id, seconds, dateISO = todayISO()) => {
-    const minutes = Number((Math.max(0, seconds) / 60).toFixed(2));
+    const minutes = Math.max(0, seconds) / 60;
     if (minutes <= 0) return 0;
     stepHabitCount(id, minutes, dateISO);
     return minutes;
@@ -186,7 +194,7 @@ export function HabitProvider({ children }) {
         for (const group of groups.values()) {
           const habit = habitsRef.current.find((item) => String(item.id) === group[0].habitId);
           if (habit) {
-            const target = habit.type === "check" ? 1 : Math.max(1, Number(habit.target) || 1);
+            const target = habit.type === "check" ? 1 : Math.max(habit.type === "timer" ? 1 / 60 : 1, Number(habit.target) || 1);
             let value = Number(habit.logs?.[group[0].date]) || 0;
             for (const op of group) value = applyWidgetOp(op, value, habit.type, target);
             await setLogRef.current(habit.id, group[0].date, value);

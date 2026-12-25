@@ -15,6 +15,7 @@ import { CheckIcon, StarIcon, CalendarIcon } from "../components/common/Icons.js
 import CreateTaskPanel from "../components/tasks/CreateTaskPanel.jsx";
 import CalendarSidebar from "../components/calendar/CalendarSidebar.jsx";
 import CalendarTaskModal from "../components/calendar/CalendarTaskModal.jsx";
+import ConfirmDialog from "../components/common/ConfirmDialog.jsx";
 import {
   HOURS,
   WEEKDAY_SHORT,
@@ -52,7 +53,9 @@ export default function CalendarPage({
   isMobile = false,
   onCloseSidebar,
 }) {
-  const { tasks, lists, toggleTask, updateTask } = useTasks();
+  const { tasks, lists, toggleTask, updateTask, deleteCompletedTasks } = useTasks();
+  const [clearCompletedOpen, setClearCompletedOpen] = useState(false);
+  const completedIds = tasks.filter(task => task.completed).map(task => task.id);
   const canDrag =
     !isMobile &&
     (typeof window === "undefined" || !window.matchMedia("(pointer: coarse)").matches);
@@ -1189,6 +1192,15 @@ export default function CalendarPage({
           </div>
         </div>
 
+        {viewMode === "schedule" && completedIds.length > 0 && (
+          <div className="cal-clear-completed">
+            <span>{completedIds.length} completed across all lists</span>
+            <button type="button" onClick={() => setClearCompletedOpen(true)}>
+              Clear completed
+            </button>
+          </div>
+        )}
+
         <div
           className={`cal-surface ${swipeAnim ? `swipe-${swipeAnim}` : ""}`}
           style={
@@ -1207,6 +1219,18 @@ export default function CalendarPage({
           {viewMode === "schedule" && renderScheduleView()}
         </div>
       </main>
+
+      <ConfirmDialog
+        open={clearCompletedOpen}
+        title="Clear completed tasks?"
+        message={`Permanently delete all ${completedIds.length} completed tasks across every list and date?`}
+        confirmLabel="Clear completed"
+        onCancel={() => setClearCompletedOpen(false)}
+        onConfirm={() => {
+          setClearCompletedOpen(false);
+          deleteCompletedTasks(completedIds);
+        }}
+      />
 
       {createDraft && (
         <CreateTaskPanel

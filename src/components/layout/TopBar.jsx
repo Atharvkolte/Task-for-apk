@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { MenuIcon, PaletteIcon } from "../common/Icons.jsx";
+import { useEffect, useRef, useState } from "react";
+import { MenuIcon, PaletteIcon, UserIcon } from "../common/Icons.jsx";
 import { APP_ROUTES, RouteLink } from "../../router/Router.jsx";
 import "./TopBar.css";
+import { characters } from "../../chibi.config.js";
 
 function getISTParts() {
   const now = new Date();
@@ -37,14 +38,23 @@ const THEMES = [
   { id: "ocean", name: "Ocean", colors: ["#101f2b", "#1d3040", "#55c4d8"] },
   { id: "forest", name: "Forest", colors: ["#17221d", "#26352c", "#83c99b"] },
   { id: "sunset", name: "Sunset", colors: ["#28201e", "#3a2c29", "#ff9b75"] },
-  { id: "paper", name: "Paper", colors: ["#f3f0e9", "#fffdf8", "#7764cb"] },
 ];
 
-export default function TopBar({ tab, onToggleSidebar, theme, onThemeChange }) {
+export default function TopBar({ tab, onToggleSidebar, theme, onThemeChange, customColors, onCustomColorsChange, chibi, onSelectChibi }) {
   const currentLabel = APP_ROUTES.find((t) => t.id === tab)?.label || "";
   const hasSidebar = tab === "todo" || tab === "calendar";
   const [ist, setIst] = useState(getISTParts);
   const [themePickerOpen, setThemePickerOpen] = useState(false);
+  const profile = useRef(null);
+
+  useEffect(() => {
+    if (!themePickerOpen) return;
+    function closeOutside(event) {
+      if (!profile.current.contains(event.target)) setThemePickerOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [themePickerOpen]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -98,21 +108,62 @@ export default function TopBar({ tab, onToggleSidebar, theme, onThemeChange }) {
           </span>
           <span className="ist-badge">IST</span>
         </div>
-        <div className="theme-control">
+        <div className="theme-control" ref={profile}
+          onKeyDown={event => {
+            if (event.key === "Escape") {
+              setThemePickerOpen(false);
+              profile.current.querySelector("button").focus();
+            }
+          }}>
           <button className={`icon-btn theme-toggle ${themePickerOpen ? "set" : ""}`} type="button"
-            aria-label="Choose appearance" aria-expanded={themePickerOpen} aria-controls="theme-picker"
+            aria-label="User settings" aria-expanded={themePickerOpen} aria-controls="theme-picker"
             onClick={() => setThemePickerOpen((open) => !open)}>
-            <PaletteIcon />
+            <UserIcon />
           </button>
-          {themePickerOpen && <section className="theme-picker" id="theme-picker" aria-label="Choose a theme">
-            <div className="theme-picker-heading"><div><strong>Your vibe</strong><span>Pick a color mood</span></div><span aria-hidden="true">✦</span></div>
+          {themePickerOpen && <section className="theme-picker" id="theme-picker" aria-label="User settings">
+            <div className="theme-picker-heading"><strong>Color palette</strong><PaletteIcon /></div>
             <div className="theme-options">{THEMES.map((option) => <button key={option.id} type="button"
               className={`theme-option ${theme === option.id ? "selected" : ""}`} onClick={() => onThemeChange(option.id)}
               aria-pressed={theme === option.id}>
               <span className="theme-swatch" style={{ "--swatch-bg": option.colors[0], "--swatch-surface": option.colors[1], "--swatch-accent": option.colors[2] }} aria-hidden="true"><i/><i/><i/></span>
               <span>{option.name}</span>{theme === option.id && <span className="theme-check" aria-hidden="true">✓</span>}
-            </button>)}</div>
-            <p className="theme-picker-note">Your choice stays with you ✨</p>
+            </button>)}
+              <button type="button" className={`theme-option ${theme === "custom" ? "selected" : ""}`}
+                aria-pressed={theme === "custom"} onClick={() => onThemeChange("custom")}>
+                <span className="theme-swatch" style={{ "--swatch-bg": customColors.background, "--swatch-surface": customColors.background, "--swatch-accent": customColors.accent }} aria-hidden="true"><i/><i/><i/></span>
+                <span>Custom</span>
+              </button>
+            </div>
+            {theme === "custom" && <div className="custom-palette" role="group" aria-label="Customize palette">
+              {[["background", "Background"], ["accent", "Accent"]].map(([key, label]) => (
+                <label key={key}>
+                  <span>{label}</span>
+                  <input type="color" value={customColors[key]}
+                    onChange={event => onCustomColorsChange({ ...customColors, [key]: event.target.value })} />
+                  <small>{customColors[key]}</small>
+                </label>
+              ))}
+            </div>}
+            <div className="chibi-options" role="group" aria-label="Chibi">
+              <strong>Chibi</strong>
+              <div className="theme-options">
+                {characters.map(character => (
+                  <button type="button" key={character.id}
+                    className={`theme-option ${chibi === character ? "selected" : ""}`}
+                    aria-pressed={chibi === character}
+                    onClick={() => onSelectChibi(character.id)}>
+                    <img src={character.happy} alt="" />
+                    {character.name}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="chibi-switch-row" role="switch"
+                aria-checked={Boolean(chibi)}
+                onClick={() => onSelectChibi(chibi ? null : characters[0]?.id ?? null)}>
+                <span><strong>Show chibi</strong><small>Display your companion</small></span>
+                <span className="chibi-switch" aria-hidden="true"><i /></span>
+              </button>
+            </div>
           </section>}
         </div>
       </div>

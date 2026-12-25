@@ -48,7 +48,7 @@ export default function TaskDetails({ task, onClose }) {
         <div key={s.id} className={`subtask ${s.done ? "completed" : ""}`}>
           <button
             type="button"
-            className="check small"
+            className={`check small ${s.done ? "checked-state" : ""}`}
             onClick={() => toggleSubtask(task.id, s.id)}
             aria-label="Complete subtask"
           />

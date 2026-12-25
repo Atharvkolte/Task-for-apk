@@ -12,6 +12,7 @@ const listFromApi = (list) => ({ id: list.id, name: list.name, position: list.po
 
 export function TaskProvider({ children }) {
   const [tasks, setTasks] = useState([]);
+  const [completionCount, setCompletionCount] = useState(0);
   const [lists, setLists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -151,18 +152,22 @@ export function TaskProvider({ children }) {
   const deleteTask = (id) =>
     report(() => todoAPI.deleteTask(id), () => setTasks((all) => all.filter((task) => task.id !== id)));
 
-  const deleteCompletedTasks = (taskIds = []) =>
-    report(
-      () => Promise.all(taskIds.map((id) => todoAPI.deleteTask(id))),
-      () => {
-        const ids = new Set(taskIds);
-        setTasks((all) => all.filter((task) => !ids.has(task.id)));
-      }
-    );
+  const deleteCompletedTasks = async (taskIds = []) => {
+    const requested = new Set(taskIds);
+    const ids = tasksRef.current
+      .filter(task => task.completed && requested.has(task.id))
+      .map(task => task.id);
+    if (!ids.length) return;
+    const results = await Promise.allSettled(ids.map(id => todoAPI.deleteTask(id)));
+    const deleted = new Set(ids.filter((id, index) => results[index].status === "fulfilled"));
+    setTasks(all => all.filter(task => !deleted.has(task.id)));
+    setError(deleted.size === ids.length ? "" : "Some completed tasks could not be deleted. Please try again.");
+  };
 
   const toggleTask = (id) =>
     report(() => todoAPI.toggleTask(id), (row) => {
       const updated = taskFromApi(row);
+      if (updated.completed) setCompletionCount(count => count + 1);
       setTasks((all) => all.map((task) => (task.id === id ? updated : task)));
     });
 
@@ -251,6 +256,9 @@ export function TaskProvider({ children }) {
   const toggleListCompletion = (listId) =>
     report(() => todoAPI.toggleAll(listId), (rows) => {
       const replacements = new Map(rows.map((row) => [row.id, taskFromApi(row)]));
+      if ([...replacements.values()].some(task => task.completed)) {
+        setCompletionCount(count => count + 1);
+      }
       setTasks((all) => [
         ...all.filter((task) => task.listId !== listId),
         ...[...replacements.values()],
@@ -259,7 +267,7 @@ export function TaskProvider({ children }) {
 
   return (
     <TaskContext.Provider value={{
-      tasks, lists, loading, error, refresh,
+      tasks, lists, loading, error, refresh, completionCount,
       addTask, updateTask, deleteTask, deleteCompletedTasks, toggleTask,
       addSubtask, toggleSubtask, addList, updateList, deleteList, toggleListCompletion,
     }}>

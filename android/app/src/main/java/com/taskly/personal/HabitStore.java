@@ -64,7 +64,7 @@ final class HabitStore {
 
     static double target(JSONObject habit) {
         if ("check".equals(habit.optString("type", "check"))) return 1;
-        return Math.max(1, habit.optDouble("target", 1));
+        return Math.max("timer".equals(habit.optString("type")) ? 1.0 / 60 : 1, habit.optDouble("target", 1));
     }
 
     // ---- values (snapshot + queued actions) ---------------------------------
@@ -74,7 +74,7 @@ final class HabitStore {
             if ("check".equals(type)) return v >= 1 ? 0 : 1;
             return v > 0 ? 0 : target;
         }
-        if ("step".equals(kind)) return Math.max(0, Math.round((v + delta) * 100.0) / 100.0);
+        if ("step".equals(kind)) return Math.min("count".equals(type) ? target : Double.MAX_VALUE, Math.max(0, Math.round((v + delta) * 100.0) / 100.0));
         return v;
     }
 

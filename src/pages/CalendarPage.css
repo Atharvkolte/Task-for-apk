@@ -675,6 +675,24 @@
 }
 
 /* Schedule (Agenda) View */
+.cal-clear-completed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cal-clear-completed button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--accent);
+}
+.cal-clear-completed button:hover { background: var(--accent-soft); }
+
 .cal-schedule-wrap {
   flex: 1;
   overflow-y: auto;
