@@ -24,22 +24,8 @@
   ],
   "headers": [
     {
-      "source": "/app/:path*",
-      "headers": [
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
-        { "key": "Referrer-Policy", "value": "no-referrer" }
-      ]
-    },
-    {
       "source": "/sw.js",
       "headers": [
-    {
-      "source": "/app/:path*",
-      "headers": [
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
-        { "key": "Referrer-Policy", "value": "no-referrer" }
-      ]
-    },
         {
           "key": "Cache-Control",
           "value": "no-cache"
@@ -49,16 +35,17 @@
     {
       "source": "/(.*)",
       "headers": [
-    {
-      "source": "/app/:path*",
-      "headers": [
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
-        { "key": "Referrer-Policy", "value": "no-referrer" }
-      ]
-    },
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         }
       ]
     }
