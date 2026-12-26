@@ -1,0 +1,335 @@
+"""Stateless MCP transport backed by the same transactions as Taskly REST."""
+
+import re
+from contextlib import asynccontextmanager
+from datetime import date
+from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
+
+from fastapi import Form, HTTPException, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.auth.routes import build_metadata
+from mcp.server.auth.settings import (
+    AuthSettings,
+    ClientRegistrationOptions,
+    RevocationOptions,
+)
+from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import ToolAnnotations
+from pydantic import AnyHttpUrl
+
+from app.auth.limits import throttle
+from app.auth.tokens import digest
+from app.models import Grant, Habit, HabitEntry, Task, TaskList
+from app.oauth import SCOPES, Provider, live, now
+from app.schemas.workspace import (
+    BulkTasks,
+    EntryInput,
+    HabitInput,
+    TaskCreate,
+    TaskPatch,
+    Zone,
+)
+from app.services.calendar import local_today, streaks
+from app.services.workspace import Workspace
+
+
+def install(app):
+    provider = Provider(app)
+    config = provider.config
+    issuer = AnyHttpUrl(config.mcp_issuer)
+    registration = ClientRegistrationOptions(
+        enabled=True, valid_scopes=list(SCOPES), default_scopes=list(SCOPES)
+    )
+    revocation = RevocationOptions(enabled=True)
+    server = FastMCP(
+        "Taskly",
+        stateless_http=True,
+        json_response=True,
+        auth_server_provider=provider,
+        auth=AuthSettings(
+            issuer_url=issuer,
+            resource_server_url=provider.resource,
+            validate_token_resource=True,
+            client_registration_options=registration,
+            revocation_options=revocation,
+        ),
+        transport_security=TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=[urlsplit(provider.resource).netloc],
+            allowed_origins=[config.web_origin, "https://chatgpt.com"],
+        ),
+    )
+
+    @app.get("/.well-known/oauth-authorization-server", include_in_schema=False)
+    async def metadata():
+        data = build_metadata(issuer, None, registration, revocation).model_dump(
+            mode="json", exclude_none=True
+        )
+        return {
+            **data,
+            "token_endpoint_auth_methods_supported": ["none"],
+            "revocation_endpoint_auth_methods_supported": ["none"],
+            "authorization_response_iss_parameter_supported": True,
+        }
+
+    @app.get("/.well-known/oauth-protected-resource/mcp", include_in_schema=False)
+    async def resource():
+        return {
+            "resource": provider.resource,
+            "authorization_servers": [str(issuer)],
+            "bearer_methods_supported": ["header"],
+            "scopes_supported": list(SCOPES),
+        }
+
+    # SDK 1.30 requires a client_secret form key even for registered public clients.
+    @app.post("/revoke", include_in_schema=False)
+    async def revoke_public(client_id: str = Form(...), token: str = Form(...)):
+        client = await provider.get_client(client_id)
+        if not client:
+            return JSONResponse({"error": "invalid_client"}, 401)
+        credential = await provider.load_refresh_token(
+            client, token
+        ) or await provider.load_access_token(token)
+        if credential and credential.client_id == client.client_id:
+            await provider.revoke_token(credential)
+        return Response(status_code=200, headers={"Cache-Control": "no-store"})
+
+    @app.middleware("http")
+    async def validate_exchange(request: Request, call_next):
+        path = request.url.path
+        if path in {"/authorize", "/register"} and request.method != "OPTIONS":
+            if path == "/authorize" and (
+                request.method != "GET"
+                or request.query_params.get("code_challenge_method") != "S256"
+                or request.query_params.get("redirect_uri") != config.chatgpt_redirect
+            ):
+                return JSONResponse({"error": "invalid_request"}, 400)
+            try:
+                async with provider.session() as db:
+                    await throttle(db, f"oauth:{path}:{request.client.host}", 30)
+            except HTTPException as exc:
+                return JSONResponse(
+                    {"error": "temporarily_unavailable"},
+                    exc.status_code,
+                    headers=exc.headers,
+                )
+        if path == "/token" and request.method == "POST":
+            # SDK validates PKCE and redirects but does not pass resource to exchange.
+            if (
+                request.headers.get("content-type", "").split(";")[0]
+                != "application/x-www-form-urlencoded"
+            ):
+                return JSONResponse({"error": "invalid_request"}, 400)
+            size = request.headers.get("content-length", "")
+            if not size.isdecimal() or len(size) > 6 or int(size) > 16384:
+                return JSONResponse({"error": "invalid_request"}, 400)
+            params = parse_qs(
+                (await request.body()).decode("utf-8", "replace"),
+                keep_blank_values=True,
+            )
+            if any(len(values) != 1 for values in params.values()):
+                return JSONResponse({"error": "invalid_request"}, 400)
+            if params.get("resource", [provider.resource]) != [provider.resource]:
+                return JSONResponse({"error": "invalid_target"}, 400)
+            if params.get("grant_type") == ["authorization_code"] and not re.fullmatch(
+                r"[a-zA-Z0-9._~-]{43,128}", params.get("code_verifier", [""])[0]
+            ):
+                return JSONResponse({"error": "invalid_request"}, 400)
+        response = await call_next(request)
+        if path == "/authorize" and response.status_code == 302:
+            location = response.headers.get("location", "")
+            if location.startswith(config.chatgpt_redirect + "?"):
+                from urllib.parse import urlencode
+
+                response.headers["location"] = (
+                    location + "&" + urlencode({"iss": str(issuer)})
+                )
+        return response
+
+    @asynccontextmanager
+    async def workspace(*scopes):
+        token = get_access_token()
+        if not token or not token.subject or not set(scopes) <= set(token.scopes):
+            raise ToolError(
+                "Additional Taskly permissions required: " + " ".join(scopes)
+            )
+        async with provider.session() as db:
+            store = Workspace(db, UUID(token.subject))
+            if any(scope.endswith(":write") for scope in scopes):
+                await store.lock()
+            grant = await db.scalar(
+                live(provider.resource).where(
+                    Grant.access == digest(token.token),
+                    Grant.user_id == store.owner,
+                    Grant.access_until > now(),
+                )
+            )
+            if not grant:
+                raise ToolError("Authorization expired or disconnected")
+            try:
+                yield store
+                await db.commit()
+            except HTTPException as exc:
+                raise ToolError(
+                    {404: "Record not found", 409: "Retry key or version conflict"}.get(
+                        exc.status_code, "Invalid Taskly operation"
+                    )
+                ) from None
+
+    def tool(description, *scopes):
+        write = any(s.endswith(":write") for s in scopes)
+        return server.tool(
+            description=description,
+            annotations=ToolAnnotations(
+                readOnlyHint=not write, destructiveHint=False, openWorldHint=False
+            ),
+            meta={"securitySchemes": [{"type": "oauth2", "scopes": list(scopes)}]},
+        )
+
+    @tool(
+        "Read your tasks with subtasks, list identifiers, priorities and due dates.",
+        "tasks:read",
+    )
+    async def list_tasks(include_completed: bool = False):
+        async with workspace("tasks:read") as store:
+            rows = await store.rows(
+                Task, *([] if include_completed else [Task.completed.is_(False)])
+            )
+            return jsonable_encoder(
+                {
+                    "tasks": await store.render(Task, rows),
+                    "lists": await store.render(TaskList, await store.rows(TaskList)),
+                }
+            )
+
+    async def create(model, items, key, operation, scopes):
+        if not re.fullmatch(r"[a-zA-Z0-9._:-]{1,100}", key):
+            raise ToolError(
+                "Provide a stable retry key of 1 to 100 letters, digits or ._:-"
+            )
+        async with workspace(*scopes) as store:
+            rows = await store.create(model, items, "mcp:" + key, operation)
+            return jsonable_encoder(await store.render(model, rows))
+
+    task_write = ("tasks:read", "tasks:write")
+
+    @tool(
+        "Create a task. Use a unique idempotency_key and reuse it for retries.",
+        *task_write,
+    )
+    async def create_task(task: TaskCreate, idempotency_key: str):
+        return (await create(Task, [task], idempotency_key, "tasks", task_write))[0]
+
+    @tool(
+        "Create up to 100 tasks atomically. Reuse the same idempotency_key on retries.",
+        *task_write,
+    )
+    async def create_tasks(batch: BulkTasks, idempotency_key: str):
+        return await create(
+            Task, batch.tasks, idempotency_key, "tasks/bulk", task_write
+        )
+
+    async def edit(task_id, patch):
+        async with workspace(*task_write) as store:
+            task = await store.one(Task, task_id)
+            await store.patch(task, patch)
+            return jsonable_encoder((await store.render(Task, [task]))[0])
+
+    @tool("Update only the specified fields of one task.", *task_write)
+    async def update_task(task_id: UUID, changes: TaskPatch):
+        return await edit(task_id, changes)
+
+    @tool("Mark a task complete without toggling it back on retries.", *task_write)
+    async def complete_task(task_id: UUID):
+        return await edit(task_id, TaskPatch(completed=True))
+
+    @tool(
+        "Read a date range of scheduled tasks, inclusive of both dates.", "tasks:read"
+    )
+    async def schedule(start: date, end: date):
+        if start > end:
+            raise ToolError("End must follow start")
+        async with workspace("tasks:read") as store:
+            rows = await store.rows(Task, Task.due_date.between(start, end))
+            return jsonable_encoder(
+                await store.render(Task, sorted(rows, key=lambda r: r.due_date))
+            )
+
+    @tool(
+        "Change the due date of a task. Existing reminders stay unchanged unless separately edited.",
+        *task_write,
+    )
+    async def reschedule_task(task_id: UUID, due_date: date):
+        return await edit(task_id, TaskPatch(due_date=due_date))
+
+    @tool(
+        "Read habits, daily logs and streak lengths for an IANA time zone.",
+        "habits:read",
+    )
+    async def list_habits(timezone: Zone = "UTC"):
+        async with workspace("habits:read") as store:
+            habits = await store.rows(Habit)
+            result = await store.render(Habit, habits)
+            entries = await store.rows(HabitEntry)
+            for habit, data in zip(habits, result, strict=True):
+                data["streaks"] = streaks(
+                    habit,
+                    [e for e in entries if e.habit_id == habit.id],
+                    local_today(timezone),
+                )
+            return jsonable_encoder(result)
+
+    habit_write = ("habits:read", "habits:write")
+
+    @tool(
+        "Create a habit with a unique idempotency_key reused for retries.", *habit_write
+    )
+    async def create_habit(habit: HabitInput, idempotency_key: str):
+        return (await create(Habit, [habit], idempotency_key, "habits", habit_write))[0]
+
+    @tool(
+        "Set the absolute progress value of one habit on a date, preserving an existing note.",
+        *habit_write,
+    )
+    async def log_habit(habit_id: UUID, day: date, value: float):
+        async with workspace(*habit_write) as store:
+            await store.entry(habit_id, day, EntryInput(value=value))
+            return {"saved": True}
+
+    @tool(
+        "Summarize open, overdue, completed tasks and today's habit progress.",
+        "tasks:read",
+        "habits:read",
+    )
+    async def productivity_summary(timezone: Zone = "UTC"):
+        async with workspace("tasks:read", "habits:read") as store:
+            today = local_today(timezone)
+            tasks = await store.rows(Task)
+            habits = await store.rows(Habit)
+            entries = await store.rows(HabitEntry, HabitEntry.entry_date == today)
+            done = sum(t.completed for t in tasks)
+            return {
+                "date": today.isoformat(),
+                "completed": done,
+                "open": len(tasks) - done,
+                "overdue": sum(
+                    1
+                    for t in tasks
+                    if not t.completed and t.due_date and t.due_date < today
+                ),
+                "habits": len(habits),
+                "habits_done_today": sum(
+                    streaks(h, [e for e in entries if e.habit_id == h.id], today)[
+                        "current"
+                    ]
+                    for h in habits
+                ),
+            }
+
+    app.mount("/", server.streamable_http_app())
+    return server

@@ -122,6 +122,7 @@ export function TaskProvider({ children }) {
   const updateTask = (id, changes) => {
     const existing = tasks.find((task) => task.id === id);
     const nextChanges = { ...changes };
+    if ("reminder" in changes && changes.reminder !== existing?.reminder) nextChanges.reminded = false;
 
     if (
       nextChanges.repeat && nextChanges.repeat !== "none" &&

@@ -1,0 +1,224 @@
+import base64
+import hashlib
+import os
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qs, urlsplit
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import update
+
+from app.models import Grant
+
+pytestmark = [
+    pytest.mark.asyncio,
+    pytest.mark.skipif(os.getenv("ENVIRONMENT") != "test", reason="test only"),
+]
+callback = "https://chatgpt.com/connector_platform_oauth_redirect"
+resource = "https://test/mcp"
+verifier = "x" * 56
+challenge = (
+    base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+    .decode()
+    .rstrip("=")
+)
+
+
+async def test_mcp(client):
+    from app.main import app
+    from app.mcp_server import install
+    from app.oauth import SCOPES
+
+    config = app.state.config
+    config.mcp_issuer = "https://test"
+    config.web_origin = "https://localhost"
+    api = FastAPI()
+    api.state = app.state
+    server = install(api)
+    async with (
+        server.session_manager.run(),
+        AsyncClient(transport=ASGITransport(app=api), base_url="https://test") as http,
+    ):
+
+        async def signup():
+            r = await client.post(
+                "auth/register",
+                json={
+                    "email": f"{uuid4()}@example.org",
+                    "password": "synthetic test passphrase",
+                },
+            )
+            return {"Authorization": "Bearer " + r.json()["access_token"]}
+
+        first, second = await signup(), await signup()
+        assert (await http.post("/mcp")).status_code == 401
+        assert (await http.post("/mcp", headers=first)).status_code == 401
+        assert (await http.get("/.well-known/oauth-protected-resource/mcp")).json()[
+            "resource"
+        ] == resource
+        meta = (await http.get("/.well-known/oauth-authorization-server")).json()
+        assert meta["code_challenge_methods_supported"] == ["S256"]
+        reg = {
+            "redirect_uris": [callback],
+            "token_endpoint_auth_method": "none",
+            "scope": " ".join(SCOPES),
+        }
+        assert (
+            await http.post(
+                "/register", json={**reg, "redirect_uris": ["https://evil.invalid"]}
+            )
+        ).status_code == 400
+        registered = await http.post("/register", json=reg)
+        assert registered.status_code == 201, registered.text
+        cid = registered.json()["client_id"]
+
+        async def consent(owner, scope, allow=True):
+            params = {
+                "client_id": cid,
+                "resource": resource,
+                "response_type": "code",
+                "redirect_uri": callback,
+                "scope": scope,
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+                "state": "original",
+            }
+            auth = await http.get("/authorize", params=params)
+            assert "#connect=" in auth.headers.get("location", ""), auth.headers
+            flow = auth.headers["location"].split("#connect=")[1]
+            body = {"flow": flow, "allow": allow}
+            decision = await client.post(
+                "connections/consent", headers=owner, json=body
+            )
+            assert decision.status_code == 200, decision.text
+            assert (
+                await client.post("connections/consent", headers=owner, json=body)
+            ).status_code == 400
+            result = parse_qs(urlsplit(decision.json()["redirect"]).query)
+            assert result["state"] == ["original"] and result["iss"] == [meta["issuer"]]
+            if not allow:
+                assert result["error"] == ["access_denied"] and "code" not in result
+                return None
+            return {
+                "client_id": cid,
+                "code": result["code"][0],
+                "code_verifier": verifier,
+                "redirect_uri": callback,
+                "grant_type": "authorization_code",
+                "resource": resource,
+            }
+
+        await consent(first, "tasks:read", False)
+        form = await consent(first, "tasks:read")
+        for change in [
+            {"resource": "https://wrong.invalid/mcp"},
+            {"code_verifier": "z" * 56},
+        ]:
+            assert (
+                await http.post("/token", data={**form, **change})
+            ).status_code == 400
+
+        async def exchange(form):
+            result = await http.post("/token", data=form)
+            assert result.status_code == 200, result.text
+            assert (await http.post("/token", data=form)).status_code == 400
+            return result.json()
+
+        readonly = await exchange(form)
+
+        async def rpc(token, name=None, args=None):
+            payload = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/list" if not name else "tools/call",
+            }
+            if name:
+                payload["params"] = {"name": name, "arguments": args}
+            return await http.post(
+                "/mcp",
+                headers={
+                    "Authorization": "Bearer " + token["access_token"],
+                    "Accept": "application/json, text/event-stream",
+                },
+                json=payload,
+            )
+
+        async def call(token, name, args, error=False):
+            res = await rpc(token, name, args)
+            assert res.status_code == 200, res.text
+            result = res.json()["result"]
+            assert result.get("isError", False) == error, result
+            return str(result["content"])
+
+        assert "list_tasks" in (await rpc(readonly)).text
+        create = {
+            "idempotency_key": "roadmap",
+            "batch": {
+                "tasks": [{"title": "Example task", "subtasks": [{"title": "Step"}]}]
+            },
+        }
+        await call(readonly, "create_tasks", create, True)
+        token = await exchange(await consent(first, " ".join(SCOPES)))
+        other = await exchange(await consent(second, " ".join(SCOPES)))
+        result = await call(token, "create_tasks", create)
+        assert result == await call(token, "create_tasks", create)
+        tasks = (await client.get("tasks", headers=first)).json()
+        assert len(tasks) == 1 and tasks[0]["subtasks"][0]["title"] == "Step"
+        task_id = tasks[0]["id"]
+        assert "Example task" not in await call(other, "list_tasks", {})
+        await call(other, "complete_task", {"task_id": task_id}, True)
+        await call(
+            token, "update_task", {"task_id": task_id, "changes": {"title": "Changed"}}
+        )
+        await call(token, "complete_task", {"task_id": task_id})
+        assert "Changed" in await call(token, "list_tasks", {"include_completed": True})
+        await call(readonly, "list_habits", {}, True)
+        await call(
+            token, "reschedule_task", {"task_id": task_id, "due_date": "2030-05-05"}
+        )
+        assert "Changed" in await call(
+            token, "schedule", {"start": "2030-05-05", "end": "2030-05-06"}
+        )
+        await call(
+            token,
+            "create_habit",
+            {"habit": {"name": "Walk"}, "idempotency_key": "daily"},
+        )
+        habit_id = (await client.get("habits", headers=first)).json()[0]["id"]
+        await call(
+            token, "log_habit", {"habit_id": habit_id, "day": "2026-01-03", "value": 1}
+        )
+        assert "Walk" in await call(token, "list_habits", {})
+        assert "Walk" not in await call(other, "list_habits", {})
+        assert "overdue" in await call(token, "productivity_summary", {})
+        refresh = {
+            "client_id": cid,
+            "grant_type": "refresh_token",
+            "refresh_token": token["refresh_token"],
+            "resource": resource,
+        }
+        fresh = await exchange(refresh)
+        assert (await rpc(token)).status_code == 401
+        assert (await rpc(fresh)).status_code == 200
+        connections = (await client.get("connections", headers=first)).json()
+        for row in connections:
+            path = "connections/" + row["id"]
+            assert (await client.delete(path, headers=second)).status_code == 404
+            assert (await client.delete(path, headers=first)).status_code == 204
+        assert (await rpc(fresh)).status_code == 401
+        async with app.state.sessions() as db:
+            await db.execute(
+                update(Grant)
+                .where(Grant.client_id == UUID(cid))
+                .values(access_until=datetime.now(UTC) - timedelta(seconds=60))
+            )
+            await db.commit()
+        assert (await rpc(other)).status_code == 401
+        revocable = await exchange(await consent(second, "tasks:read"))
+        revoked = await http.post(
+            "/revoke", data={"client_id": cid, "token": revocable["refresh_token"]}
+        )
+        assert revoked.status_code == 200
+        assert (await rpc(revocable)).status_code == 401

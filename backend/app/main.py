@@ -10,11 +10,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from starlette.exceptions import HTTPException
 
+from app.api.v1.account import router as account_router
 from app.api.v1.auth import router
 from app.api.v1.sync import router as sync_router
 from app.api.v1.workspace import router as workspace_router
 from app.core.config import settings
 from app.db.session import engine_for
+from app.mcp_server import install
+from app.oauth import router as connections
 
 logger = logging.getLogger("uvicorn.error")
 config = settings()
@@ -25,7 +28,11 @@ async def lifespan(app):
     engine = engine_for(config.database_url)
     app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
     try:
-        yield
+        if mcp_server:
+            async with mcp_server.session_manager.run():
+                yield
+        else:
+            yield
     finally:
         await engine.dispose()
 
@@ -33,6 +40,8 @@ async def lifespan(app):
 app = FastAPI(title="Taskly", lifespan=lifespan)
 app.state.config = config
 app.include_router(router)
+app.include_router(account_router)
+app.include_router(connections)
 app.include_router(workspace_router)
 app.include_router(sync_router)
 app.add_middleware(
@@ -91,3 +100,6 @@ async def health(request: Request):
         logger.warning("database_unavailable type=%s", type(exc).__name__)
         return error(503, "database_unavailable")
     return {"status": "ok"}
+
+
+mcp_server = install(app) if config.mcp_issuer else None

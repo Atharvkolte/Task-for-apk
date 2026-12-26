@@ -24,6 +24,35 @@ class User(Base):
     __tablename__ = "users"
     email: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str]
+    display_name: Mapped[str | None]
+    verified_at: Mapped[datetime | None]
+    reminders_enabled: Mapped[bool] = mapped_column(server_default="true")
+    reset_digest: Mapped[str | None] = mapped_column(unique=True)
+    reset_until: Mapped[datetime | None]
+    verify_digest: Mapped[str | None] = mapped_column(unique=True)
+    verify_until: Mapped[datetime | None]
+
+
+class OAuthClient(Base):
+    __tablename__ = "oauth_clients"
+    scope: Mapped[str]
+    redirect: Mapped[str]
+
+
+class Grant(Base):
+    __tablename__ = "oauth_grants"
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
+    client_id: Mapped[UUID] = mapped_column(ForeignKey("oauth_clients.id"))
+    resource: Mapped[str]
+    scope: Mapped[str]
+    state: Mapped[str | None]
+    challenge: Mapped[str]
+    flow: Mapped[str | None] = mapped_column(unique=True)
+    code: Mapped[str | None] = mapped_column(unique=True)
+    access: Mapped[str | None] = mapped_column(unique=True)
+    refresh: Mapped[str | None] = mapped_column(unique=True)
+    expires: Mapped[datetime]
+    access_until: Mapped[datetime | None]
 
 
 class TaskList(Owned, Base):

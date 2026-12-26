@@ -1,4 +1,6 @@
 import { useAccount } from "./context/AuthContext.jsx";
+import ConnectedApps from "./pages/Connections.jsx";
+import AccountControls from "./pages/AccountControls.jsx";
 import SyncPanel from "./sync/SyncPanel.jsx";
 import { useEffect, useState } from "react";
 import TopBar from "./components/layout/TopBar.jsx";
@@ -19,7 +21,7 @@ const THEMES = ["midnight", "lavender", "ocean", "forest", "sunset", "custom"];
 
 const MOBILE_MEDIA_QUERY = "(max-width: 720px)";
 
-function AccountPage({ tab, theme, setTheme }) {
+function AccountPage({ tab, theme, setTheme, alerts }) {
   const { user, signOut, openLogin } = useAccount();
   return <main className="account-page">
     <RouteLink to="/app/tasks">← All tasks</RouteLink>
@@ -27,6 +29,8 @@ function AccountPage({ tab, theme, setTheme }) {
       <h1>Profile</h1>
       <h2>{user?.email || "Guest workspace"}</h2>
       <p>{user ? "Check sync status before switching devices." : "Your guest records are saved on this device."}</p>
+      {user && <ConnectedApps />}
+      <AccountControls key="profile" />
       <button onClick={user ? signOut : openLogin}>{user ? "Sign out" : "Sign in or create account"}</button>
       <RouteLink to="/app/settings">Settings</RouteLink>
     </> : <>
@@ -35,6 +39,17 @@ function AccountPage({ tab, theme, setTheme }) {
         {THEMES.map(name => <option key={name}>{name}</option>)}
       </select></label>
       <button onClick={() => document.querySelector(".theme-toggle").click()}>Customize colors and companion</button>
+      <AccountControls key="settings" settings />
+      <section className="account-controls">
+        <h2>Notifications on this device</h2>
+        {!user && <label><input type="checkbox" checked={alerts.guestEnabled} onChange={event => alerts.setGuestEnabled(event.target.checked)} /> Guest reminders</label>}
+        <p role="status">Permission is {alerts.state}.</p>
+        {alerts.state === "denied" && <p>Allow notifications in {alerts.native ? "Android app settings" : "your browser’s site settings"} to receive alerts. Tasks remain saved.</p>}
+        {alerts.state !== "granted" && alerts.state !== "unsupported" &&
+          <button onClick={alerts.ask}>Allow notifications</button>}
+        {alerts.failure && <p role="alert">{alerts.failure}</p>}
+        <p>{alerts.native ? "Android may delay reminders during battery saving. Open Taskly to sync changes made on other devices." : "Keep Taskly open to receive reminders. Closed tabs and sleeping devices cannot check for due tasks."}</p>
+      </section>
       <RouteLink to="/app/profile">Profile</RouteLink>
     </>}
   </main>;
@@ -93,7 +108,7 @@ export default function App() {
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia(MOBILE_MEDIA_QUERY).matches : false
   );
-  useReminders();
+  const alerts = useReminders();
 
   useEffect(() => {
     if (isMobile) setSidebarOpen(false);
@@ -190,7 +205,7 @@ export default function App() {
             onCloseSidebar={() => setSidebarOpen(false)}
           />
         ) : tab === "profile" || tab === "settings" ? (
-          <AccountPage tab={tab} theme={theme} setTheme={setTheme} />
+          <AccountPage alerts={alerts} tab={tab} theme={theme} setTheme={setTheme} />
         ) : (
           <StreakPage activeTimer={activeTimer} setActiveTimer={setActiveTimer} />
         )}

@@ -32,6 +32,8 @@ async function request(path, { method = "GET", body, token, headers = {}, cookie
   });
   if (!response.ok) {
     const messages = {
+      400: "The request could not be completed.",
+      503: "This service is not configured or is temporarily unavailable.",
       401: "Your session expired. Sign in again.",
       403: "This server does not allow this request.",
       409: "This record already exists.",
@@ -70,6 +72,9 @@ async function authenticate(action, credentials, expectedId) {
 }
 
 export const authApi = {
+  emailAction: (action, body) => request("/auth/" + action, {
+    method: "POST", body, headers: { "X-Taskly-Client": native ? "android" : "web" },
+  }),
   register: data => locked(() => authenticate("register", data)),
   login: data => locked(() => authenticate("login", data)),
   refresh(owner) {

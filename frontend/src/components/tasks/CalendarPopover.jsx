@@ -224,9 +224,6 @@ export default function CalendarPopover({
     setMinute(nextMinute);
     setPeriod(nextPeriod);
 
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission();
-    }
 
     const targetDate = dueDate || todayStr;
     let h24 = Number(nextHour) % 12;

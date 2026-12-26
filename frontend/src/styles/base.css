@@ -44,3 +44,11 @@ input, select, textarea { font-size: 16px; }
   .app .theme-picker {max-height:75dvh; overflow:auto}
   .account-page {padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 }
+.account-controls {min-width:0; margin:24px 0; border:1px solid var(--line); border-radius:16px; padding:18px}
+.account-controls legend {font-size:18px; font-weight:600}
+.account-controls input:not([type=checkbox]) {display:block; width:100%; border:1px solid var(--line); border-radius:10px; padding:12px; margin-top:8px}
+.account-controls input:focus-visible {outline:2px solid var(--blue-text)}
+.account-controls input[type=checkbox] {width:18px; height:18px; vertical-align:middle; accent-color:var(--blue-text)}
+.account-controls button {text-transform:none}
+.account-controls .danger {border:1px solid #d65757}
+.account-controls p {line-height:1.55}

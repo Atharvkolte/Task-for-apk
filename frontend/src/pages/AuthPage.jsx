@@ -1,9 +1,13 @@
+import EmailAction from "./EmailAction.jsx";
 import { useState } from "react";
 import "./AuthPage.css";
 
 export default function AuthPage({ busy, notice, clear, submit, guest, retry }) {
+  const [forgot, setForgot] = useState(false);
   const [register, setRegister] = useState(false);
   const [visible, setVisible] = useState(false);
+
+  if (forgot) return <EmailAction action="forgot" back={() => setForgot(false)} />;
 
   function send(event) {
     event.preventDefault();
@@ -39,6 +43,7 @@ export default function AuthPage({ busy, notice, clear, submit, guest, retry }) 
         onClick={() => { setRegister(!register); setVisible(false); clear(); }}>
         {register ? "Already registered? Sign in" : "Create an account"}
       </button>
+      {!register && <button className="auth-link" type="button" disabled={busy} onClick={() => setForgot(true)}>Forgot password?</button>}
       <div className="auth-divider">or</div>
       <button type="button" className="auth-guest" onClick={guest} disabled={busy}>Continue as guest</button>
       <small>Guest tasks stay on this device. No connection needed.</small>

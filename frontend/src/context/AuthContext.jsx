@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { authApi, cloudTest } from "../api/client.js";
+import { accountClient, authApi, cloudTest } from "../api/client.js";
 import { guestServices } from "../api/api.js";
 import { syncEngine } from "../sync/engine.js";
 import { testWorkspace } from "../api/testWorkspace.js";
@@ -71,8 +71,11 @@ export function AuthProvider({ children }) {
     const check = async () => {
       if (document.hidden) return;
       try {
-        await authApi.refresh(user.id);
-        if (active) setNotice("");
+        const refreshed = await authApi.refresh(user.id);
+        if (active) {
+          setUser(current => current?.id === refreshed.id ? refreshed : current);
+          setNotice("");
+        }
       } catch (error) {
         if (!active) return;
         if (error.status === 401) expire();
@@ -95,7 +98,7 @@ export function AuthProvider({ children }) {
       document.removeEventListener("visibilitychange", check);
       window.removeEventListener("storage", switched);
     };
-  }, [user, expire, leave]);
+  }, [user?.id, expire, leave]);
 
   async function submit(action, credentials) {
     setBusy(true);
@@ -124,7 +127,21 @@ export function AuthProvider({ children }) {
   const services = useMemo(() => {
     if (!user) return guestServices;
     return cloudTest ? testWorkspace(user.id, expire) : syncEngine(user.id, expire);
-  }, [user, expire]);
+  }, [user?.id, expire]);
+
+  const connections = useCallback((path, method, body) =>
+    accountClient(user.id, expire)("/connections" + path, method, body), [user?.id, expire]);
+
+  async function manage(path, method, body) {
+    const result = await accountClient(user.id, expire)("/users/me" + path, method, body);
+    if (method === "PATCH") setUser(current => current?.id === result.id ? result : current);
+    if (method === "DELETE" || path === "/revoke") {
+      remember("login");
+      try { await authApi.logout(); } catch { /* Server already revoked this session. */ }
+      leave(method === "DELETE" ? "Account deleted." : "Signed out on all devices.");
+    }
+    return result;
+  }
 
   useEffect(() => services.start?.(), [services]);
 
@@ -137,7 +154,7 @@ export function AuthProvider({ children }) {
       guest={() => { remember("guest"); leave("", "guest"); }} />;
   }
   return <Account.Provider key={user?.id || "guest"} value={{
-    user, services, signOut, notice, cloudTest: Boolean(user && cloudTest),
+    user, services, signOut, manage, connections, notice, cloudTest: Boolean(user && cloudTest),
     openLogin: () => leave(),
   }}>{children}</Account.Provider>;
 }

@@ -64,7 +64,13 @@ ClientMode = Annotated[str, Depends(client)]
 
 
 def profile(user):
-    return {"id": str(user.id), "email": user.email}
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "display_name": user.display_name,
+        "email_verified": user.verified_at is not None,
+        "reminders_enabled": user.reminders_enabled,
+    }
 
 
 async def grant(db, request, response, mode, user, session=None):
@@ -134,6 +140,11 @@ async def login(
         user.password_hash if user else dummy_hash,
     )
     if not user or not valid:
+        raise HTTPException(401)
+    # A password reset or deletion during password verification invalidates login.
+    before = user.password_hash
+    await db.refresh(user, with_for_update=True)
+    if user.deleted_at or before != user.password_hash:
         raise HTTPException(401)
     return await grant(db, request, response, mode, user)
 

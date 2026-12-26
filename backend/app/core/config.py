@@ -9,6 +9,11 @@ from sqlalchemy.engine import make_url
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(hide_input_in_errors=True)
     environment: Literal["development", "test", "production"] = "development"
+    mcp_issuer: str | None = None
+    chatgpt_redirect: str = "https://chatgpt.com/connector_platform_oauth_redirect"
+    web_origin: str | None = None
+    resend_api_key: SecretStr | None = None
+    mail_from: str | None = None
     jwt_secret_key: SecretStr
     database_url: SecretStr
     direct_database_url: SecretStr
@@ -41,6 +46,23 @@ class Settings(BaseSettings):
             and "allowed_origins" not in self.model_fields_set
         ):
             raise ValueError("Set ALLOWED_ORIGINS in production")
+        if self.web_origin and (
+            self.web_origin not in self.allowed_origins
+            or not self.web_origin.startswith("https://")
+        ):
+            raise ValueError("WEB_ORIGIN must be an allowed HTTPS origin")
+        if self.mcp_issuer:
+            import re
+
+            if not self.web_origin or not re.fullmatch(
+                r"https://[a-zA-Z0-9.-]+", self.mcp_issuer
+            ):
+                raise ValueError("MCP needs WEB_ORIGIN and a canonical HTTPS issuer")
+            if not re.fullmatch(
+                r"https://chatgpt\.com/(connector_platform_oauth_redirect|connector/oauth/[a-zA-Z0-9_-]+)",
+                self.chatgpt_redirect,
+            ):
+                raise ValueError("Invalid ChatGPT callback")
         return self
 
 

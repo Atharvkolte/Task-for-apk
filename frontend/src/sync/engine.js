@@ -295,6 +295,12 @@ export function syncEngine(owner, expire) {
       refresh();
       schedule();
     },
+    exportWorkspace: () => transaction(state => structuredClone(state)),
+    checkDeletion: () => transaction(state => {
+      if (state.queue.length || Object.keys(state.conflicts).length) {
+        throw new Error("Sync pending changes and resolve conflicts before deleting your account.");
+      }
+    }),
     exportCopies: () =>
       transaction((state) => ({
         archive: state.archive,

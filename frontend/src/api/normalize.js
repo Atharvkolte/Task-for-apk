@@ -53,6 +53,7 @@ export function taskFromApi(task) {
     startTime,
     endTime,
     reminder,
+    reminderInstant: task.reminder_at,
     duration,
     reminded: task.reminded,
     repeat: task.repeat || "none",
@@ -91,6 +92,7 @@ const TASK_FIELDS = {
 export function taskToApi(task) {
   const payload = {};
   for (const [key, value] of Object.entries(task)) {
+    if (key === "reminderInstant") continue;
     const apiKey = TASK_FIELDS[key] || key;
     if (key === "reminder") payload[apiKey] = toReminderTimestamp(value);
     else if (key === "dueDate") payload[apiKey] = value || null;
