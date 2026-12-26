@@ -3,6 +3,8 @@
 import re
 from contextlib import asynccontextmanager
 from datetime import date
+from hashlib import sha256
+from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
@@ -24,12 +26,17 @@ from pydantic import AnyHttpUrl
 
 from app.auth.limits import throttle
 from app.auth.tokens import digest
-from app.models import Grant, Habit, HabitEntry, Task, TaskList
+from app.models import CreateReceipt, Grant, Habit, HabitEntry, Subtask, Task, TaskList
 from app.oauth import SCOPES, Provider, live, now
 from app.schemas.workspace import (
     BulkTasks,
     EntryInput,
     HabitInput,
+    HabitPatch,
+    ListInput,
+    ListPatch,
+    SubtaskInput,
+    SubtaskPatch,
     TaskCreate,
     TaskPatch,
     Zone,
@@ -160,7 +167,7 @@ def install(app):
             )
         async with provider.session() as db:
             store = Workspace(db, UUID(token.subject))
-            if any(scope.endswith(":write") for scope in scopes):
+            if any(scope.endswith((":write", ":edit")) for scope in scopes):
                 await store.lock()
             grant = await db.scalar(
                 live(provider.resource).where(
@@ -169,7 +176,7 @@ def install(app):
                     Grant.access_until > now(),
                 )
             )
-            if not grant:
+            if not grant or not set(scopes) <= set(grant.scope.split()):
                 raise ToolError("Authorization expired or disconnected")
             try:
                 yield store
@@ -182,7 +189,7 @@ def install(app):
                 ) from None
 
     def tool(description, *scopes):
-        write = any(s.endswith(":write") for s in scopes)
+        write = any(s.endswith((":write", ":edit")) for s in scopes)
         return server.tool(
             description=description,
             annotations=ToolAnnotations(
@@ -207,16 +214,69 @@ def install(app):
                 }
             )
 
-    async def create(model, items, key, operation, scopes):
+    async def create(model, items, key, operation, scopes, parent=None):
         if not re.fullmatch(r"[a-zA-Z0-9._:-]{1,100}", key):
             raise ToolError(
                 "Provide a stable retry key of 1 to 100 letters, digits or ._:-"
             )
         async with workspace(*scopes) as store:
-            rows = await store.create(model, items, "mcp:" + key, operation)
+            rows = await store.create(
+                model, items, "mcp:" + key, operation, parent=parent
+            )
             return jsonable_encoder(await store.render(model, rows))
 
     task_write = ("tasks:read", "tasks:write")
+    list_write = ("tasks:read", "lists:write")
+    habit_edit = ("habits:read", "habits:edit")
+
+    async def edit(model, identifier, patch, scopes):
+        async with workspace(*scopes) as store:
+            row = await store.one(model, identifier)
+            await store.patch(row, patch)
+            return jsonable_encoder((await store.render(model, [row]))[0])
+
+    @tool("Read task list names and IDs.", "tasks:read")
+    async def list_task_lists():
+        async with workspace("tasks:read") as store:
+            return jsonable_encoder(
+                await store.render(TaskList, await store.rows(TaskList))
+            )
+
+    @tool(
+        "Create a task list. Use the returned ID as list_id for tasks. Reuse the key on retries.",
+        *list_write,
+    )
+    async def create_task_list(name: str, idempotency_key: str):
+        return (
+            await create(
+                TaskList, [ListInput(name=name)], idempotency_key, "lists", list_write
+            )
+        )[0]
+
+    @tool("Rename or reorder a task list.", *list_write)
+    async def update_task_list(list_id: UUID, changes: ListPatch):
+        return await edit(TaskList, list_id, changes, list_write)
+
+    @tool("Add a subtask to an existing task. Reuse the key on retries.", *task_write)
+    async def create_subtask(
+        task_id: UUID, subtask: SubtaskInput, idempotency_key: str
+    ):
+        return (
+            await create(
+                Subtask, [subtask], idempotency_key, "subtasks", task_write, task_id
+            )
+        )[0]
+
+    @tool("Edit a subtask or set done to true or false.", *task_write)
+    async def update_subtask(subtask_id: UUID, changes: SubtaskPatch):
+        return await edit(Subtask, subtask_id, changes, task_write)
+
+    @tool(
+        "Edit habit settings. Timer targets use minutes. Check habits require target 1.",
+        *habit_edit,
+    )
+    async def update_habit(habit_id: UUID, changes: HabitPatch):
+        return await edit(Habit, habit_id, changes, habit_edit)
 
     @tool(
         "Create a task. Use a unique idempotency_key and reuse it for retries.",
@@ -234,19 +294,13 @@ def install(app):
             Task, batch.tasks, idempotency_key, "tasks/bulk", task_write
         )
 
-    async def edit(task_id, patch):
-        async with workspace(*task_write) as store:
-            task = await store.one(Task, task_id)
-            await store.patch(task, patch)
-            return jsonable_encoder((await store.render(Task, [task]))[0])
-
     @tool("Update only the specified fields of one task.", *task_write)
     async def update_task(task_id: UUID, changes: TaskPatch):
-        return await edit(task_id, changes)
+        return await edit(Task, task_id, changes, task_write)
 
     @tool("Mark a task complete without toggling it back on retries.", *task_write)
     async def complete_task(task_id: UUID):
-        return await edit(task_id, TaskPatch(completed=True))
+        return await edit(Task, task_id, TaskPatch(completed=True), task_write)
 
     @tool(
         "Read a date range of scheduled tasks, inclusive of both dates.", "tasks:read"
@@ -265,7 +319,7 @@ def install(app):
         *task_write,
     )
     async def reschedule_task(task_id: UUID, due_date: date):
-        return await edit(task_id, TaskPatch(due_date=due_date))
+        return await edit(Task, task_id, TaskPatch(due_date=due_date), task_write)
 
     @tool(
         "Read habits, daily logs and streak lengths for an IANA time zone.",
@@ -287,18 +341,90 @@ def install(app):
     habit_write = ("habits:read", "habits:write")
 
     @tool(
-        "Create a habit with a unique idempotency_key reused for retries.", *habit_write
+        "Create a check, count or timer habit. Timer targets use minutes. Reuse the key on retries.",
+        *habit_write,
     )
     async def create_habit(habit: HabitInput, idempotency_key: str):
         return (await create(Habit, [habit], idempotency_key, "habits", habit_write))[0]
 
     @tool(
-        "Set the absolute progress value of one habit on a date, preserving an existing note.",
+        "Set daily total, preserving notes. Use 1 for done or 0 for undone on check habits, total minutes for timers, total repetitions for counts. Read existing progress before adding.",
         *habit_write,
     )
     async def log_habit(habit_id: UUID, day: date, value: float):
         async with workspace(*habit_write) as store:
             await store.entry(habit_id, day, EntryInput(value=value))
+            return {"saved": True}
+
+    async def daily_total(store, habit_id, day):
+        rows = await store.rows(
+            HabitEntry, HabitEntry.habit_id == habit_id, HabitEntry.entry_date == day
+        )
+        return rows[0].value if rows else 0
+
+    @tool(
+        "Mark a habit done for one day without reducing any extra progress.",
+        *habit_write,
+    )
+    async def complete_habit(habit_id: UUID, day: date):
+        async with workspace(*habit_write) as store:
+            habit = await store.one(Habit, habit_id)
+            value = max(await daily_total(store, habit_id, day), habit.target)
+            await store.entry(habit_id, day, EntryInput(value=value))
+            return {"value": value, "done": True}
+
+    @tool(
+        "Add elapsed seconds to a timer habit or repetitions to a count habit. Supply a unique key per session and reuse it on retries.",
+        *habit_write,
+    )
+    async def add_habit_progress(
+        habit_id: UUID,
+        day: date,
+        amount: int,
+        unit: Literal["seconds", "repetitions"],
+        idempotency_key: str,
+    ):
+        if not 1 <= amount <= 86400 or not re.fullmatch(
+            r"[a-zA-Z0-9._:-]{1,100}", idempotency_key
+        ):
+            raise ToolError(
+                "Provide a positive amount up to 86400 and a stable retry key"
+            )
+        async with workspace(*habit_write) as store:
+            habit = await store.one(Habit, habit_id)
+            if (habit.type, unit) not in {
+                ("timer", "seconds"),
+                ("count", "repetitions"),
+            }:
+                raise ToolError(
+                    "Use seconds for timers or repetitions for count habits"
+                )
+            key = "mcp:" + idempotency_key
+            fingerprint = sha256(
+                f"progress:{habit_id}:{day}:{unit}:{amount}".encode()
+            ).hexdigest()
+            previous = await store.db.scalar(
+                store.query(CreateReceipt).where(CreateReceipt.request_key == key)
+            )
+            if previous:
+                if previous.fingerprint != fingerprint:
+                    raise ToolError("Retry key already used for different inputs")
+                return {"saved": True}
+            current = await daily_total(store, habit_id, day)
+            value = (
+                (round(current * 60) + amount) / 60
+                if unit == "seconds"
+                else current + amount
+            )
+            row = await store.entry(habit_id, day, EntryInput(value=value))
+            store.db.add(
+                CreateReceipt(
+                    user_id=store.owner,
+                    request_key=key,
+                    fingerprint=fingerprint,
+                    record_ids=[str(row.id)],
+                )
+            )
             return {"saved": True}
 
     @tool(

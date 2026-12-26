@@ -15,7 +15,12 @@
     .picker input, .picker select, .field input, .field select { background: var(--field); padding: 8px 10px; border-radius: 8px; color-scheme: inherit; }
 
     /* Shared task checkbox */
-    .check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease; }
+    .check { width: 20px; height: 20px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease; }
+    .check svg { display: block; width: 70%; height: 70%; }
+    .check.just-completed { animation: complete-pop 240ms ease-out; }
+    .check.just-completed svg { animation: complete-tick 200ms ease-out; }
+    @keyframes complete-pop { 45% { transform: scale(1.22); } 100% { transform: scale(1); } }
+    @keyframes complete-tick { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1); } }
     .check:hover { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.08); }
     .check.small { width: 16px; height: 16px; }
     .check.checked-state { display:grid; place-items:center; background:var(--accent); border-color:var(--accent); color:var(--on-accent); }

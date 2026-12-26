@@ -4,6 +4,7 @@ import { useTasks } from "../../context/TaskContext.jsx";
 import { StarIcon, AlertIcon, CalendarIcon, BellIcon, RepeatIcon, TrashIcon, CheckIcon } from "../common/Icons.jsx";
 import ConfirmDialog from "../common/ConfirmDialog.jsx";
 import TaskDetails from "./TaskDetails.jsx";
+import TaskCheckButton from "./TaskCheckButton.jsx";
 import CalendarPopover from "./CalendarPopover.jsx";
 import { isOverdue, formatDate } from "../../utils/date.js";
 import { formatTimeRange } from "../calendar/calendarUtils.js";
@@ -104,16 +105,7 @@ export default function TaskItem({ task }) {
           }
         }}
       >
-        <button
-          type="button"
-          className="check task-check"
-          aria-label={task.completed ? "Mark task incomplete" : "Complete task"}
-          aria-pressed={task.completed}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleTask(task.id);
-          }}
-        >{task.completed && <CheckIcon size={13} />}</button>
+        <TaskCheckButton checked={task.completed} onToggle={() => toggleTask(task.id)} />
 
         {open ? (
           <input
@@ -140,6 +132,7 @@ export default function TaskItem({ task }) {
           <span className="task-title">{task.title}</span>
         )}
 
+        {task.priority > 0 && <span className="badge task-priority">Priority {task.priority}</span>}
         <span className="badges">
           {overdue && (
             <span className="badge overdue" title="Overdue">
@@ -148,7 +141,7 @@ export default function TaskItem({ task }) {
           )}
           {task.dueDate && !overdue && (
             <span className="badge">
-              <CalendarIcon /> {formatDate(task.dueDate)}
+              {formatDate(task.dueDate)}
             </span>
           )}
           {task.reminder && (

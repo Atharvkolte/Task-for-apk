@@ -49,6 +49,7 @@ export function taskFromApi(task) {
     description: task.description || "",
     completed: task.completed,
     starred: task.starred,
+    priority: task.priority ?? 0,
     dueDate: task.due_date || "",
     startTime,
     endTime,

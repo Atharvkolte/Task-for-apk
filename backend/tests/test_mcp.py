@@ -74,7 +74,7 @@ async def test_mcp(client):
         assert registered.status_code == 201, registered.text
         cid = registered.json()["client_id"]
 
-        async def consent(owner, scope, allow=True):
+        async def consent(owner, scope, allow=True, selected=None):
             params = {
                 "client_id": cid,
                 "resource": resource,
@@ -88,7 +88,21 @@ async def test_mcp(client):
             auth = await http.get("/authorize", params=params)
             assert "#connect=" in auth.headers.get("location", ""), auth.headers
             flow = auth.headers["location"].split("#connect=")[1]
-            body = {"flow": flow, "allow": allow}
+            body = {"flow": flow, "allow": allow, "scopes": scope.split()}
+            if selected is not None:
+                preview = await client.post(
+                    "connections/preview", headers=owner, json={"flow": flow}
+                )
+                assert preview.json()["scopes"] == scope.split()
+                for invalid in [[], ["tasks:write"], ["unknown:read"]]:
+                    assert (
+                        await client.post(
+                            "connections/consent",
+                            headers=owner,
+                            json={**body, "scopes": invalid},
+                        )
+                    ).status_code == 400
+                body["scopes"] = selected
             decision = await client.post(
                 "connections/consent", headers=owner, json=body
             )
@@ -111,7 +125,7 @@ async def test_mcp(client):
             }
 
         await consent(first, "tasks:read", False)
-        form = await consent(first, "tasks:read")
+        form = await consent(first, " ".join(SCOPES), selected=["tasks:read"])
         for change in [
             {"resource": "https://wrong.invalid/mcp"},
             {"code_verifier": "z" * 56},
@@ -167,6 +181,33 @@ async def test_mcp(client):
         tasks = (await client.get("tasks", headers=first)).json()
         assert len(tasks) == 1 and tasks[0]["subtasks"][0]["title"] == "Step"
         task_id = tasks[0]["id"]
+        new_list = {"name": "Study", "idempotency_key": "study-list"}
+        await call(readonly, "create_task_list", new_list, True)
+        created = await call(token, "create_task_list", new_list)
+        assert created == await call(token, "create_task_list", new_list)
+        assert "Study" in await call(token, "list_task_lists", {})
+        lists = (await client.get("lists", headers=first)).json()
+        list_id = next(item["id"] for item in lists if item["name"] == "Study")
+        rename = {"list_id": list_id, "changes": {"name": "Study plan"}}
+        await call(other, "update_task_list", rename, True)
+        await call(token, "update_task_list", rename)
+        await call(
+            token, "update_task", {"task_id": task_id, "changes": {"list_id": list_id}}
+        )
+        await call(
+            token,
+            "create_subtask",
+            {
+                "task_id": task_id,
+                "subtask": {"title": "Check"},
+                "idempotency_key": "check-step",
+            },
+        )
+        await call(
+            token,
+            "update_subtask",
+            {"subtask_id": tasks[0]["subtasks"][0]["id"], "changes": {"done": True}},
+        )
         assert "Example task" not in await call(other, "list_tasks", {})
         await call(other, "complete_task", {"task_id": task_id}, True)
         await call(
@@ -193,6 +234,30 @@ async def test_mcp(client):
         assert "Walk" in await call(token, "list_habits", {})
         assert "Walk" not in await call(other, "list_habits", {})
         assert "overdue" in await call(token, "productivity_summary", {})
+        await call(
+            token,
+            "update_habit",
+            {"habit_id": habit_id, "changes": {"type": "timer", "target": 30}},
+        )
+        log = {"habit_id": habit_id, "day": "2026-01-04", "value": 15}
+        await call(token, "log_habit", log)
+        await call(token, "log_habit", log)
+        entries = (await client.get("habits", headers=first)).json()[0]["entries"]
+        assert [e["value"] for e in entries if e["entry_date"] == log["day"]] == [15]
+        progress = {
+            "habit_id": habit_id,
+            "day": log["day"],
+            "amount": 90,
+            "unit": "seconds",
+            "idempotency_key": "session1",
+        }
+        await call(token, "add_habit_progress", progress)
+        await call(token, "add_habit_progress", progress)
+        await call(token, "add_habit_progress", {**progress, "amount": 15}, True)
+        await call(token, "complete_habit", {"habit_id": habit_id, "day": "2026-01-05"})
+        entries = (await client.get("habits", headers=first)).json()[0]["entries"]
+        totals = {e["entry_date"]: e["value"] for e in entries}
+        assert totals[log["day"]] == 16.5 and totals["2026-01-05"] == 30
         refresh = {
             "client_id": cid,
             "grant_type": "refresh_token",
@@ -205,6 +270,21 @@ async def test_mcp(client):
         connections = (await client.get("connections", headers=first)).json()
         for row in connections:
             path = "connections/" + row["id"]
+            if "lists:write" in row["scopes"]:
+                selection = {"scopes": ["tasks:read"]}
+                assert (
+                    await client.patch(path, headers=second, json=selection)
+                ).status_code == 404
+                assert (
+                    await client.patch(path, headers=first, json=selection)
+                ).status_code == 200
+                await call(fresh, "create_task_list", new_list, True)
+                await call(fresh, "list_tasks", {})
+                assert (
+                    await client.patch(
+                        path, headers=first, json={"scopes": list(SCOPES)}
+                    )
+                ).status_code == 400
             assert (await client.delete(path, headers=second)).status_code == 404
             assert (await client.delete(path, headers=first)).status_code == 204
         assert (await rpc(fresh)).status_code == 401

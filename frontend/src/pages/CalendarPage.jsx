@@ -12,6 +12,7 @@ import {
   todayISO,
 } from "../utils/date.js";
 import { CheckIcon, StarIcon, CalendarIcon } from "../components/common/Icons.jsx";
+import TaskCheckButton from "../components/tasks/TaskCheckButton.jsx";
 import CreateTaskPanel from "../components/tasks/CreateTaskPanel.jsx";
 import CalendarSidebar from "../components/calendar/CalendarSidebar.jsx";
 import CalendarTaskModal from "../components/calendar/CalendarTaskModal.jsx";
@@ -1016,15 +1017,7 @@ export default function CalendarPage({
                         className="cal-schedule-dot"
                         style={{ background: overdue ? "var(--accent)" : color.dot }}
                       />
-                      <button
-                        type="button"
-                        className={`check small ${t.completed ? "checked-state" : ""}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleTask(t.id);
-                        }}
-                        aria-label={t.completed ? "Mark incomplete" : "Complete task"}
-                      />
+                      <TaskCheckButton small checked={t.completed} onToggle={() => toggleTask(t.id)} />
                       <span className="cal-schedule-time">
                         {timeInfo ? formatTimeRange(t.reminder, t.duration || 60) : "All day"}
                       </span>
@@ -1065,15 +1058,7 @@ export default function CalendarPage({
                     onClick={() => setActiveTaskId(t.id)}
                   >
                     <span className="cal-schedule-dot" style={{ background: color.dot }} />
-                    <button
-                      type="button"
-                      className={`check small ${t.completed ? "checked-state" : ""}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleTask(t.id);
-                      }}
-                      aria-label={t.completed ? "Mark incomplete" : "Complete task"}
-                    />
+                    <TaskCheckButton small checked={t.completed} onToggle={() => toggleTask(t.id)} />
                     <span className="cal-schedule-time">No date</span>
                     <span className="cal-schedule-title">{t.title}</span>
                     <span

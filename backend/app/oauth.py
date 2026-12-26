@@ -27,9 +27,11 @@ from app.models import Grant, OAuthClient, User
 router = APIRouter(prefix="/api/v1/connections")
 SCOPES = {
     "habits:read": "Read habits, entries and streaks",
-    "habits:write": "Create habits and record daily progress",
+    "habits:write": "Create habits and log check-ins, counts and minutes",
+    "habits:edit": "Edit habit names, goals, units and settings",
+    "lists:write": "Create, rename and reorder task lists",
     "tasks:read": "Read your lists, tasks and schedules",
-    "tasks:write": "Create, edit, reschedule and complete tasks",
+    "tasks:write": "Create, edit and complete tasks and subtasks, including reminders",
 }
 ACCESS_SECONDS = 600
 
@@ -248,6 +250,30 @@ class Flow(BaseModel):
 
 class Decision(Flow):
     allow: StrictBool
+    scopes: list[str] = Field(default_factory=list)
+
+
+class Selection(BaseModel):
+    scopes: list[str]
+
+
+def permissions(row):
+    scopes = row.scope.split()
+    return {"scopes": scopes, "permissions": [SCOPES[s] for s in scopes]}
+
+
+def narrow(row, selected):
+    available = row.scope.split()
+    requested = set(selected)
+    if not requested or not requested <= set(available):
+        raise HTTPException(400, "Choose only requested permissions")
+    for scope in requested:
+        required = (
+            "tasks:read" if scope == "lists:write" else scope.split(":")[0] + ":read"
+        )
+        if required not in requested:
+            raise HTTPException(400, "Read access required")
+    row.scope = " ".join(s for s in available if s in requested)
 
 
 async def pending(body, db, config):
@@ -271,7 +297,7 @@ async def pending(body, db, config):
 @router.post("/preview")
 async def preview(body: Flow, request: Request, user: Account, db: Database):
     row = await pending(body, db, request.app.state.config)
-    return {"permissions": [SCOPES[s] for s in row.scope.split()]}
+    return permissions(row)
 
 
 @router.post("/consent")
@@ -281,6 +307,7 @@ async def consent(body: Decision, request: Request, user: Account, db: Database)
     params = {"state": row.state, "iss": config.mcp_issuer + "/"}
     row.flow = row.state = None
     if body.allow:
+        narrow(row, body.scopes)
         params["code"] = secret()
         row.code = digest(params["code"])
         row.user_id = user.id
@@ -302,11 +329,33 @@ async def connections(user: Account, db: Database):
     return [
         {
             "id": row.id,
-            "permissions": [SCOPES[s] for s in row.scope.split()],
+            **permissions(row),
             "expires": row.expires,
         }
         for row in rows
     ]
+
+
+@router.patch("/{identifier}")
+async def reduce_permissions(
+    identifier: UUID, body: Selection, user: Account, db: Database
+):
+    row = await db.scalar(
+        select(Grant)
+        .where(
+            Grant.user_id == user.id,
+            Grant.id == identifier,
+            Grant.deleted_at.is_(None),
+            Grant.expires > now(),
+        )
+        .with_for_update()
+    )
+    if not row:
+        raise HTTPException(404)
+    narrow(row, body.scopes)
+    result = permissions(row)
+    await db.commit()
+    return result
 
 
 @router.delete("/{identifier}", status_code=204)

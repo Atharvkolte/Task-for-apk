@@ -1,4 +1,5 @@
 .habit-card {
+  min-width: 0;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -24,6 +25,7 @@
 }
 
 .habit-card-head {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -299,6 +301,7 @@
 
 /* GitHub / Habit Ticks Heatmap Grid */
 .habit-heatmap {
+  margin-top: auto;
   display: flex;
   gap: 4px;
   overflow: visible;
