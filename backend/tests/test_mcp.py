@@ -258,6 +258,48 @@ async def test_mcp(client):
         entries = (await client.get("habits", headers=first)).json()[0]["entries"]
         totals = {e["entry_date"]: e["value"] for e in entries}
         assert totals[log["day"]] == 16.5 and totals["2026-01-05"] == 30
+        timer_path = "timers/" + habit_id
+
+        def command(action, version):
+            return {"action": action, "version": version, "timezone": "Asia/Kolkata"}
+
+        args = {"habit_id": habit_id, "command": command("start", 0)}
+        await call(readonly, "control_timer", args, True)
+        await call(other, "control_timer", args, True)
+        response = (await rpc(token, "control_timer", args)).json()["result"]
+        assert "structuredContent" in response, response
+        started = response["structuredContent"]
+        assert started["state"] == "running" and started["version"] == 1
+        assert (await client.get("timers", headers=second)).json() == []
+        assert (
+            await client.post(timer_path, headers=second, json=command("pause", 1))
+        ).status_code == 404
+        assert (await client.get("timers", headers=first)).json()[0][
+            "state"
+        ] == "running"
+        paused = (
+            await client.post(timer_path, headers=first, json=command("pause", 1))
+        ).json()
+        assert paused["elapsed_ms"] > 0 and paused["state"] == "paused"
+        assert (
+            await client.post(timer_path, headers=first, json=command("finish", 1))
+        ).status_code == 409
+        read = (await rpc(token, "show_timer", {"habit_id": habit_id})).json()[
+            "result"
+        ]["structuredContent"]
+        assert read["elapsed_ms"] == paused["elapsed_ms"]
+        await call(token, "control_timer", {**args, "command": command("resume", 2)})
+        done = (
+            await client.post(timer_path, headers=first, json=command("finish", 3))
+        ).json()
+        assert done["state"] == "finished" and done["elapsed_ms"] > paused["elapsed_ms"]
+        assert (
+            await client.post(timer_path, headers=first, json=command("finish", 3))
+        ).status_code == 409
+        saved = (await client.get("habits", headers=first)).json()[0]["entries"]
+        assert [e["value"] for e in saved if e["entry_date"] == done["day"]] == [
+            pytest.approx(done["elapsed_ms"] / 60000)
+        ]
         refresh = {
             "client_id": cid,
             "grant_type": "refresh_token",

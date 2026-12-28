@@ -23,6 +23,7 @@ function formatClock(totalSeconds) {
 export default function HabitGridCard({
   habit,
   activeTimer,
+  sharedTimer,
   tickFeedback,
   onToggleTimer,
   onResetTimer,
@@ -100,7 +101,7 @@ export default function HabitGridCard({
           </div>
 
           {/* 1-tap Check / Stepper / Stopwatch */}
-          {habit.type === "check" && (
+          {(habit.type === "check" || sharedTimer) && (
             <button
               type="button"
               className={`habit-tick-btn ${todayProg.completed ? "checked" : ""}`}
@@ -144,7 +145,7 @@ export default function HabitGridCard({
             </div>
           )}
 
-          {habit.type === "timer" && (
+          {habit.type === "timer" && !sharedTimer && (
             <div className="habit-timer-controls">
               <button
                 type="button"
@@ -183,6 +184,7 @@ export default function HabitGridCard({
         </div>
       </div>
 
+      {sharedTimer}
       {/* Live Progress Summary + Dynamic Color Bar for Count & Timer */}
       {habit.type !== "check" && (
         <div className="habit-progress-block">

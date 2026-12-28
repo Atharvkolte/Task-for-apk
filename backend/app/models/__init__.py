@@ -174,3 +174,16 @@ class SyncReceipt(Owned, Base):
     operation_id: Mapped[UUID]
     fingerprint: Mapped[str]
     result: Mapped[dict] = mapped_column(JSONB)
+
+
+class HabitTimer(Owned, Base):
+    __tablename__ = "habit_timers"
+    __table_args__ = (
+        ForeignKeyConstraint(["user_id", "habit_id"], ["habits.user_id", "habits.id"]),
+        UniqueConstraint("user_id", "habit_id"),
+    )
+    habit_id: Mapped[UUID]
+    started_at: Mapped[datetime | None]
+    elapsed_ms: Mapped[int] = mapped_column(BigInteger)
+    day: Mapped[date]
+    finished: Mapped[bool]

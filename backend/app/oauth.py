@@ -26,8 +26,8 @@ from app.models import Grant, OAuthClient, User
 
 router = APIRouter(prefix="/api/v1/connections")
 SCOPES = {
-    "habits:read": "Read habits, entries and streaks",
-    "habits:write": "Create habits and log check-ins, counts and minutes",
+    "habits:read": "Read habits, timers, entries and streaks",
+    "habits:write": "Create habits, control timers and log check-ins, counts and minutes",
     "habits:edit": "Edit habit names, goals, units and settings",
     "lists:write": "Create, rename and reorder task lists",
     "tasks:read": "Read your lists, tasks and schedules",

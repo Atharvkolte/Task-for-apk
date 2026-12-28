@@ -18,6 +18,7 @@ from app.core.config import settings
 from app.db.session import engine_for
 from app.mcp_server import install
 from app.oauth import router as connections
+from app.timers import router as timer_router
 
 logger = logging.getLogger("uvicorn.error")
 config = settings()
@@ -42,6 +43,7 @@ app.state.config = config
 app.include_router(router)
 app.include_router(account_router)
 app.include_router(connections)
+app.include_router(timer_router)
 app.include_router(workspace_router)
 app.include_router(sync_router)
 app.add_middleware(

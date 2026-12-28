@@ -129,6 +129,8 @@ export function AuthProvider({ children }) {
     return cloudTest ? testWorkspace(user.id, expire) : syncEngine(user.id, expire);
   }, [user?.id, expire]);
 
+  const timerRequest = useCallback((path, method, body) =>
+    accountClient(user.id, expire)("/timers" + path, method, body), [user?.id, expire]);
   const connections = useCallback((path, method, body) =>
     accountClient(user.id, expire)("/connections" + path, method, body), [user?.id, expire]);
 
@@ -154,7 +156,7 @@ export function AuthProvider({ children }) {
       guest={() => { remember("guest"); leave("", "guest"); }} />;
   }
   return <Account.Provider key={user?.id || "guest"} value={{
-    user, services, signOut, manage, connections, notice, cloudTest: Boolean(user && cloudTest),
+    user, services, signOut, manage, connections, timerRequest, notice, cloudTest: Boolean(user && cloudTest),
     openLogin: () => leave(),
   }}>{children}</Account.Provider>;
 }

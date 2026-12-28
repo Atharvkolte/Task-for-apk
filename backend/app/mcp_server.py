@@ -4,7 +4,8 @@ import re
 from contextlib import asynccontextmanager
 from datetime import date
 from hashlib import sha256
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
@@ -43,6 +44,7 @@ from app.schemas.workspace import (
 )
 from app.services.calendar import local_today, streaks
 from app.services.workspace import Workspace
+from app.timers import Command, timer
 
 
 def install(app):
@@ -456,6 +458,42 @@ def install(app):
                     for h in habits
                 ),
             }
+
+    uri = "ui://taskly/timer-v1.html"
+
+    @server.resource(
+        uri, mime_type="text/html;profile=mcp-app", meta={"ui": {"prefersBorder": True}}
+    )
+    def timer_widget() -> str:
+        return Path(__file__).with_name("timer.html").read_text(encoding="utf8")
+
+    @server.tool(
+        description="Display the live Taskly stopwatch for a timer habit. Read the version before controlling the timer. Use list_habits to find its ID.",
+        annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False),
+        meta={
+            "ui": {"resourceUri": uri},
+            "openai/outputTemplate": uri,
+            "openai/widgetAccessible": True,
+            "securitySchemes": [{"type": "oauth2", "scopes": ["habits:read"]}],
+        },
+    )
+    async def show_timer(habit_id: UUID) -> dict[str, Any]:
+        async with workspace("habits:read") as store:
+            return await timer(store, habit_id)
+
+    @server.tool(
+        description="Start, pause, resume or finish a shared stopwatch. Use latest show_timer version and user's IANA timezone. Finish logs elapsed time on the start date. Show timer afterwards.",
+        annotations=ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, openWorldHint=False
+        ),
+        meta={
+            "openai/widgetAccessible": True,
+            "securitySchemes": [{"type": "oauth2", "scopes": list(habit_write)}],
+        },
+    )
+    async def control_timer(habit_id: UUID, command: Command) -> dict[str, Any]:
+        async with workspace(*habit_write) as store:
+            return await timer(store, habit_id, command)
 
     app.mount("/", server.streamable_http_app())
     return server

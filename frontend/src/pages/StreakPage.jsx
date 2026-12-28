@@ -18,6 +18,7 @@ import ConfirmDialog from "../components/common/ConfirmDialog.jsx";
 import HabitGridCard from "../components/streak/HabitGridCard.jsx";
 import HabitFormModal from "../components/streak/HabitFormModal.jsx";
 import HabitDetailModal from "../components/streak/HabitDetailModal.jsx";
+import { SharedTimer, useSharedTimers } from "../components/streak/SharedTimer.jsx";
 import "./StreakPage.css";
 
 const VIEW_TABS = [
@@ -44,6 +45,14 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
     addTimerSeconds,
   } = useHabits();
   const { tasks } = useTasks();
+  const controls = useSharedTimers(habits.some(h => h.type === "timer"));
+  function shared(habit) {
+    const row = controls.rows[habit.id];
+    if (habit.type !== "timer" || activeTimer?.habitId === habit.id) return null;
+    if (!row && controls.signedIn && !controls.error) return <small>Checking shared timer…</small>;
+    if (!row || (controls.error && !navigator.onLine && !["running","paused"].includes(row.state))) return null;
+    return <SharedTimer timer={row} controls={controls} />;
+  }
 
   const [viewMode, setViewMode] = useLocalStorage("streak.view", "grid");
   const [formOpen, setFormOpen] = useState(false);
@@ -114,6 +123,11 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
   };
 
   const handleTickHabit = (habit) => {
+    const timer = controls.rows[habit.id];
+    if (timer && shared(habit) && ["running","paused"].includes(timer.state)) {
+      if (!controls.error) controls.change(timer, "finish");
+      return;
+    }
     const todayStr = todayISO();
     const prog = getHabitProgress(habit, todayStr);
 
@@ -258,6 +272,7 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
         </header>
 
         {/* Bento Summary Analytics Row */}
+        {controls.error && <div role="status">{controls.error} <button onClick={controls.refresh}>Refresh</button></div>}
         <section className="streak-bento-stats" aria-label="Streak summary">
           <div className="bento-stat-card">
             <span className="bento-stat-label">Active Best Streak</span>
@@ -333,6 +348,7 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
                 key={habit.id}
                 habit={habit}
                 activeTimer={activeTimer}
+                sharedTimer={shared(habit)}
                 tickFeedback={feedbackMap[habit.id]}
                 onToggleTimer={handleToggleTimer}
                 onResetTimer={handleResetTimer}
@@ -527,7 +543,7 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
                         </div>
                       )}
 
-                      {habit.type === "timer" && (
+                      {habit.type === "timer" && !shared(habit) && (
                         <div className="habit-timer-controls">
                           <button
                             type="button"
@@ -554,6 +570,7 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
                     </div>
                   </div>
 
+                  {shared(habit)}
                   {habit.type !== "check" && (
                     <div className="habit-progress-track today-track" aria-hidden="true">
                       <div
