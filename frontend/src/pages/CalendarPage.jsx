@@ -1,3 +1,4 @@
+import SourceNote from "../components/notes/SourceNote.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTasks } from "../context/TaskContext.jsx";
 import useLocalStorage from "../hooks/useLocalStorage.js";
@@ -997,6 +998,7 @@ export default function CalendarPage({
                 <div>
                   <div className="cal-schedule-main">{heading.main}</div>
                   <div className="cal-schedule-sub">{heading.sub}</div>
+                  <SourceNote source={"day/" + dateISO} title={"Daily note · " + dateISO} icon="📆" label={"Daily note for " + dateISO} compact />
                 </div>
               </div>
 
@@ -1177,6 +1179,10 @@ export default function CalendarPage({
           </div>
         </div>
 
+        <div className="daily-note-row">
+          <SourceNote source={"day/" + iso(anchorDate)} title={"Daily note · " + iso(anchorDate)}
+            icon="📆" label={"Daily note · " + iso(anchorDate)} />
+        </div>
         {viewMode === "schedule" && completedIds.length > 0 && (
           <div className="cal-clear-completed">
             <span>{completedIds.length} completed across all lists</span>
@@ -1208,7 +1214,7 @@ export default function CalendarPage({
       <ConfirmDialog
         open={clearCompletedOpen}
         title="Clear completed tasks?"
-        message={`Permanently delete all ${completedIds.length} completed tasks across every list and date?`}
+        message={`Permanently delete all ${completedIds.length} completed tasks across every list and date? Linked notes will be kept.`}
         confirmLabel="Clear completed"
         onCancel={() => setClearCompletedOpen(false)}
         onConfirm={() => {

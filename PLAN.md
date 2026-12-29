@@ -1,6 +1,6 @@
 # Taskly implementation plan
 
-**Status — Phase 9 deployed and verified on staging. Android device testing remains pending for Phase 10.** The directory trees show the intended layout after implementation. Create files as their features arrive.
+**Status — Phase 12 deployed and verified on staging. ChatGPT client testing, live email delivery and physical phone checks remain open.** The directory trees show the intended layout after implementation. Create files as their features arrive.
 
 ## Agreed decisions
 
@@ -333,30 +333,52 @@ Phase 9 verification — Both HTTPS health checks passed. Browser checks covered
 
 ### 10. Validate cross-device behavior
 
-- [ ] Build an Android test APK against staging. Test a fresh install and an upgrade with existing local data.
-- [ ] Create a task on the web, complete it offline on Android, reconnect and confirm one completed task on both devices.
-- [ ] Repeat for lists, subtasks, habits, streaks, reminder edits and deletions. Check widget refresh.
-- [ ] **Verify** a second account cannot see the first account's local or cloud data. Record results and resolve data-loss or duplication issues.
+- [x] Build an Android test APK against staging. Test a fresh install and an upgrade with existing local data.
+- [x] Create a task on the web, complete it offline on Android, reconnect and confirm one completed task on both devices.
+- [x] Repeat for lists, subtasks, habits, streaks, reminder edits and deletions. Check widget refresh.
+- [x] **Verify** a second account cannot see the first account's local or cloud data. Record results and resolve data-loss or duplication issues.
+
+[Phase 10 test results and APK build instructions](docs/cross-device.md). Widget checks covered native guest snapshots. Signed-in offline cold starts require reconnection for session renewal.
 
 ### 11. Finish account management and reminders
 
-- [ ] Implement email verification, password recovery, session revocation and account deletion. Define what happens to unsynced local records.
-- [ ] Add profile, appearance and notification settings. Separate device permissions from account preferences.
-- [ ] Reschedule native reminders after sync. Explain browser notification limitations and handle permission denial.
-- [ ] **Verify** expired and reused recovery links, timezone changes, duplicate alerts and revoked sessions.
+- [x] Implement email verification, password recovery, session revocation and account deletion. Define what happens to unsynced local records.
+- [x] Add profile, appearance and notification settings. Separate device permissions from account preferences.
+- [x] Reschedule native reminders after sync. Explain browser notification limitations and handle permission denial.
+- [x] **Verify** expired and reused recovery links, timezone changes, duplicate alerts and revoked sessions.
+
+[Phase 11 setup and verification](docs/account-reminders.md). Local tests used synthetic records and mocked email delivery. Migration 0006 is applied on staging. Live mail delivery still requires provider configuration.
 
 ### 12. Add OAuth and MCP
 
-- [ ] Choose a maintained OAuth provider or library. Configure authorization code flow with PKCE, consent, metadata, token validation and revocation.
-- [ ] Expose `/mcp` on Render. Start with scoped task reading, creation, bulk creation, updating and completion through existing services.
-- [ ] Add connected-app settings and disconnect. Extend to habits, schedules, rescheduling and productivity summaries after basic tools pass.
-- [ ] **Verify** denied consent, missing scopes, expired tokens, wrong audience, account isolation and idempotent bulk retries.
+- [x] Choose a maintained OAuth provider or library. Configure authorization code flow with PKCE, consent, metadata, token validation and revocation.
+- [x] Expose `/mcp` on Render. Start with scoped task reading, creation, bulk creation, updating and completion through existing services.
+- [x] Add connected-app settings and disconnect. Extend to habits, schedules, rescheduling and productivity summaries after basic tools pass.
+- [x] **Verify** denied consent, missing scopes, expired tokens, wrong audience, account isolation and idempotent bulk retries.
 
+[MCP setup](docs/mcp.md) · [Protected resource metadata](https://taskly-api-staging-spy18.onrender.com/.well-known/oauth-protected-resource/mcp)
+
+Phase 12 verification — Render and Vercel are live on staging at schema 0007. All 17 backend and 5 frontend tests passed. A synthetic MCP client discovered 11 tools, retried bulk creation without duplicating a task and received HTTP 401 after disconnect. The mobile browser check confirmed scoped consent and disconnect. No personal ChatGPT connection was made.
+    
 ### 13. Test the ChatGPT connection
 
-- [ ] Confirm current account eligibility and connection requirements. Connect a staging account with limited permissions.
-- [ ] Create a seven-day roadmap through ChatGPT. Check dates, priorities, subtasks and synchronization on both clients.
-- [ ] **Verify** retrying the same operation creates no duplicates and disconnecting prevents further access. Track external availability separately from core app readiness.
+- [x] Review ChatGPT connection requirements and test staging OAuth with task read/write only. Habit access was denied.
+- [x] Check a seven-day roadmap through the staging MCP endpoint. Web and Android matched all seven dates, priorities and 14 subtasks.
+- [x] Retry the same batch without duplicates and confirm the disconnected token returns HTTP 401.
+- [x] Preserve priorities in the shared client and add a regression test. See [verification instructions](docs/mcp.md#phase-13-verification).
+- [ ] External ChatGPT check requires sign-in. Confirm workspace eligibility, connect a limited staging account and create the roadmap from ChatGPT. Repeat client, retry and disconnect checks through that connection.
+
+### 13.1. Interactive ChatGPT widgets and cross-device timers
+
+- [x] Review existing timer habits, offline logging and OAuth permissions.
+- [x] Add durable account timers and atomic, retry-safe logging to existing habit history.
+- [x] Add an interactive ChatGPT timer with scoped read and control tools.
+- [x] Connect web and Android with pause, resume, finish and recovery after reopening.
+- [x] Test account isolation, concurrent changes, permissions, builds and timer recovery.
+- [x] Verify staging widget delivery and web recovery after reload. Checked widget buttons with a simulated host.
+- [x] Verify the staging Android APK on Taskly10. Started through MCP, paused on Android, reloaded, resumed and verified that 61.658 seconds were logged once.
+- [x] Deploy staging commit `36370de` to Render and Vercel. Neon revision `0008` preserved the existing counts of 190 tasks, 7 habits and 6 entries.
+- [ ] Confirm inline rendering in a connected ChatGPT conversation.
 
 ### 14. Prepare production and Android release
 

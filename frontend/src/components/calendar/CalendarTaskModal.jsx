@@ -8,15 +8,16 @@ import {
   TrashIcon,
   CheckIcon,
 } from "../common/Icons.jsx";
+import TaskNoteButton from "../tasks/TaskNoteButton.jsx";
 import CalendarPopover from "../tasks/CalendarPopover.jsx";
-import ConfirmDialog from "../common/ConfirmDialog.jsx";
+import DeleteTaskDialog from "../tasks/DeleteTaskDialog.jsx";
 import { getListColor, formatDurationLabel, formatTimeRange } from "./calendarUtils.js";
 import "./CalendarTaskModal.css";
 
 const DURATION_PRESETS = [15, 30, 45, 60, 90, 120, 180];
 
-export default function CalendarTaskModal({ taskId, onClose }) {
-  const { tasks, lists, toggleTask, updateTask, deleteTask, addSubtask, toggleSubtask } =
+export default function CalendarTaskModal({ taskId, onClose, fromNote = false, onDeleted = onClose }) {
+  const { tasks, lists, toggleTask, updateTask, addSubtask, toggleSubtask } =
     useTasks();
 
   const task = tasks.find((t) => t.id === taskId);
@@ -34,7 +35,7 @@ export default function CalendarTaskModal({ taskId, onClose }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "Escape" && !calendarOpen && !confirmDelete) {
+      if (e.key === "Escape" && !document.querySelector(".task-note-picker[open]") && !calendarOpen && !confirmDelete) {
         onClose();
       }
     };
@@ -277,6 +278,8 @@ export default function CalendarTaskModal({ taskId, onClose }) {
           aria-label="Task description"
         />
 
+        {!fromNote && <TaskNoteButton task={task} onOpen={onClose} expanded />}
+
         <div className="cal-modal-subtasks">
           {(task.subtasks || []).map((s) => (
             <div key={s.id} className={`cal-modal-subtask ${s.done ? "completed" : ""}`}>
@@ -313,19 +316,9 @@ export default function CalendarTaskModal({ taskId, onClose }) {
         </div>
       </div>
 
-      <ConfirmDialog
-        open={confirmDelete}
-        title="Delete task?"
-        message={`Are you sure you want to delete "${task.title || "this task"}"?`}
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
+      {confirmDelete && <DeleteTaskDialog task={task}
         onCancel={() => setConfirmDelete(false)}
-        onConfirm={() => {
-          setConfirmDelete(false);
-          deleteTask(task.id);
-          onClose();
-        }}
-      />
+        onDeleted={onDeleted} />}
     </div>
   );
 }

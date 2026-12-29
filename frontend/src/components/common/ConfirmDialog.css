@@ -87,3 +87,11 @@
   from { opacity: 0; transform: translateY(8px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+.confirm-modal-card { max-height:90dvh; overflow:auto }
+.delete-note-choice { min-width:0; margin:4px 0; border:1px solid var(--line); border-radius:12px; padding:10px 14px }
+.delete-note-choice legend { overflow-wrap:anywhere; max-width:100%; padding:0 4px; font-weight:600 }
+.delete-note-choice label { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer }
+.delete-note-choice input { width:18px; height:18px; accent-color:var(--accent) }
+.delete-note-choice small { color:var(--muted) }
+.confirm-modal-btn:disabled { opacity:.55 }

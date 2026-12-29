@@ -2,6 +2,16 @@ import { Capacitor } from "@capacitor/core";
 import { CapacitorSQLite, SQLiteConnection } from "@capacitor-community/sqlite";
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
+// WebView reloads reset JS while the native plugin can still hold connections.
+// Reconcile once before any guest or account database opens in this runtime.
+let ready;
+function prepareConnections() {
+  ready ??= sqlite.checkConnectionsConsistency().catch(error => {
+    ready = undefined;
+    throw error;
+  });
+  return ready;
+}
 const accounts = new Map();
 
 // Bind each async operation to its original owner, even during a workspace switch.
@@ -23,12 +33,16 @@ function createStore(prefix, DB_NAME) {
     if (!Capacitor.isNativePlatform()) return null;
     if (!dbPromise) {
       dbPromise = (async () => {
-        const connection = await sqlite.createConnection(DB_NAME, false, "no-encryption", 1, false);
+        await prepareConnections();
+        const connection = (await sqlite.isConnection(DB_NAME, false)).result
+          ? await sqlite.retrieveConnection(DB_NAME, false)
+          : await sqlite.createConnection(DB_NAME, false, "no-encryption", 1, false);
         await connection.open();
         await connection.execute(`
           CREATE TABLE IF NOT EXISTS lists (id TEXT PRIMARY KEY, data TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, data TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS habits (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS pages (id TEXT PRIMARY KEY, data TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, data TEXT NOT NULL);
           CREATE INDEX IF NOT EXISTS entries_habit_date ON entries(id);
         `);
@@ -70,14 +84,42 @@ function createStore(prefix, DB_NAME) {
     await db.run(`DELETE FROM ${table} WHERE id = ?`, [id]);
   }
 
+  // Keep every page in a trash/restore group together, including on guest devices.
+  async function commitPageGroup(rows, taskId) {
+    const db = await openDatabase();
+    if (db) {
+      const statements = rows.map(row => ({
+        statement: "UPDATE pages SET data = ? WHERE id = ?",
+        values: [JSON.stringify(row), row.id],
+      }));
+      if (taskId) statements.push({statement:"DELETE FROM tasks WHERE id = ?", values:[taskId]});
+      if (statements.length) await db.executeSet(statements, true);
+      return;
+    }
+    const key = prefix + ".pages";
+    const before = localStorage.getItem(key) || "[]";
+    const changes = new Map(rows.map(row => [row.id, row]));
+    const next = JSON.parse(before).map(row => changes.get(row.id) || row);
+    localStorage.setItem(key, JSON.stringify(next));
+    if (taskId) {
+      try {
+        const tasks = JSON.parse(localStorage.getItem(prefix + ".tasks") || "[]");
+        localStorage.setItem(prefix + ".tasks", JSON.stringify(tasks.filter(t => t.id !== taskId)));
+      } catch (error) {
+        localStorage.setItem(key, before);
+        throw error;
+      }
+    }
+  }
+
   async function replaceAll(table, records) {
     const db = await openDatabase();
     if (!db) { localStorage.setItem(`${prefix}.${table}`, JSON.stringify(records)); return; }
     await db.execute(`DELETE FROM ${table}`);
     for (const record of records) await writeRecord(table, record);
   }
-  return { readAll, writeRecord, removeRecord, replaceAll, openDatabase };
+  return { readAll, writeRecord, removeRecord, commitPageGroup, replaceAll, openDatabase };
 }
 
 // Preserve original guest keys and Android database name across upgrades.
-export const { readAll, writeRecord, removeRecord, replaceAll } = createStore("taskly", "taskly_local");
+export const { readAll, writeRecord, removeRecord, commitPageGroup, replaceAll } = createStore("taskly", "taskly_local");

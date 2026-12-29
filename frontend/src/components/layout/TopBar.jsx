@@ -1,3 +1,4 @@
+import WorkspaceSearch from "../notes/WorkspaceSearch.jsx";
 import { useAccount } from "../../context/AuthContext.jsx";
 import { useEffect, useRef, useState } from "react";
 import { MenuIcon, PaletteIcon, UserIcon } from "../common/Icons.jsx";
@@ -43,7 +44,7 @@ const THEMES = [
 
 export default function TopBar({ tab, onToggleSidebar, theme, onThemeChange, customColors, onCustomColorsChange, chibi, onSelectChibi }) {
   const currentLabel = ALL_ROUTES.find((t) => t.id === tab)?.label || "";
-  const hasSidebar = primaryTab(tab) === "todo" || tab === "calendar";
+  const hasSidebar = primaryTab(tab) === "todo" || tab === "calendar" || tab === "notes";
   const [ist, setIst] = useState(getISTParts);
   const [themePickerOpen, setThemePickerOpen] = useState(false);
   const profile = useRef(null);
@@ -94,6 +95,7 @@ export default function TopBar({ tab, onToggleSidebar, theme, onThemeChange, cus
       </nav>
 
       <div className="topbar-right">
+        <WorkspaceSearch />
         <div className="ist-clock" title="Indian Standard Time (Asia/Kolkata)">
           <span className="ist-dot" aria-hidden="true" />
           <span className="ist-date">{ist.dateStr}</span>

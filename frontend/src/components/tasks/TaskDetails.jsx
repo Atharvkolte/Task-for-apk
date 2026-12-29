@@ -1,10 +1,11 @@
 // Expanded task details: description, subtasks, and action bar.
+import SourceNote from "../notes/SourceNote.jsx";
 import { useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
 import "./TaskDetails.css";
 
-export default function TaskDetails({ task, onClose }) {
-  const { updateTask, addSubtask, toggleSubtask, deleteTask } = useTasks();
+export default function TaskDetails({ task, onClose, onDelete }) {
+  const { updateTask, addSubtask, toggleSubtask } = useTasks();
   const [descDraft, setDescDraft] = useState(task.description || "");
   const [sub, setSub] = useState("");
 
@@ -53,6 +54,7 @@ export default function TaskDetails({ task, onClose }) {
             aria-label="Complete subtask"
           />
           <span>{s.title}</span>
+          <SourceNote source={"step/" + task.id + "/" + s.id} title={s.title} icon="🎯" label={"Milestone notes for " + s.title} compact />
         </div>
       ))}
 
@@ -66,7 +68,7 @@ export default function TaskDetails({ task, onClose }) {
 
       <div className="details-bar">
         <span className="grow" />
-        <button type="button" className="text-btn danger" onClick={() => deleteTask(task.id)}>
+        <button type="button" className="text-btn danger" onClick={onDelete}>
           Delete
         </button>
         <button type="button" className="primary-btn" onClick={handleDone}>

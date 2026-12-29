@@ -4,6 +4,7 @@ import { useState } from "react";
 import { TASK_ROUTES, useRouter } from "../router/Router.jsx";
 import { todayISO, addDays, iso } from "../utils/date.js";
 import Sidebar from "../components/layout/Sidebar.jsx";
+import SourceNote from "../components/notes/SourceNote.jsx";
 import TaskList from "../components/tasks/TaskList.jsx";
 import CreateTaskPanel from "../components/tasks/CreateTaskPanel.jsx";
 import { useTasks } from "../context/TaskContext.jsx";
@@ -133,6 +134,7 @@ export default function TodoPage({
                 >
                   <div className="list-card-header">
                     <h2>{list.name}</h2>
+                    <SourceNote source={"list/" + list.id} title={list.name} icon="📁" label={"Project notes for " + list.name} compact />
                     <span className="list-card-badge">
                       {listTasks.filter((t) => !t.completed).length}
                     </span>

@@ -15,7 +15,7 @@ function initialScreen() {
     if (last?.startsWith("account:")) return "restore";
     if (last) return last === "guest" ? "guest" : "login";
     // Existing installs go straight back to their original offline workspace.
-    return ["taskly-theme", "taskly.tasks", "taskly.lists", "taskly.habits", "taskly.entries"]
+    return ["taskly-theme", "taskly.tasks", "taskly.lists", "taskly.habits", "taskly.entries", "taskly.pages"]
       .some(key => localStorage.getItem(key) !== null) ? "guest" : "login";
   } catch { return "login"; }
 }

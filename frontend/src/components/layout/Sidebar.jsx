@@ -1,3 +1,4 @@
+import SourceNote from "../notes/SourceNote.jsx";
 import { useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
 import { TASK_ROUTES } from "../../router/Router.jsx";
@@ -136,6 +137,7 @@ export default function Sidebar({
 
                   {taskCount > 0 && <span className="count">{taskCount}</span>}
 
+                  <SourceNote source={"list/" + l.id} title={l.name} icon="📁" label={"Project notes for " + l.name} compact />
                   {canDelete && (
                     <button
                       type="button"
@@ -171,7 +173,7 @@ export default function Sidebar({
           title="Delete list?"
           message={
             listToDelete
-              ? `Are you sure you want to delete "${listToDelete.name}"? All tasks in this list will be permanently deleted.`
+              ? `Are you sure you want to delete "${listToDelete.name}"? All tasks in this list will be permanently deleted. Linked notes will be kept.`
               : ""
           }
           confirmLabel="Delete"

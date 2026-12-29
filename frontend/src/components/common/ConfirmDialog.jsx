@@ -6,6 +6,8 @@ export default function ConfirmDialog({
   open,
   title,
   message,
+  children,
+  busy = false,
   confirmLabel = "Delete",
   cancelLabel = "Cancel",
   onConfirm,
@@ -53,8 +55,10 @@ export default function ConfirmDialog({
           {message}
         </p>
 
+        {children}
         <div className="confirm-modal-actions">
           <button
+            disabled={busy}
             ref={cancelRef}
             type="button"
             className="confirm-modal-btn cancel"
@@ -65,6 +69,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             className="confirm-modal-btn danger"
+            disabled={busy}
             onClick={onConfirm}
           >
             {confirmLabel}

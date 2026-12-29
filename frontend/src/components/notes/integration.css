@@ -1,0 +1,15 @@
+.source-note { display:inline-flex; align-items:center; justify-content:center; gap:7px; border-radius:8px; color:var(--accent); background:var(--accent-soft); padding:8px 12px; min-height:36px; font-size:14px; flex-shrink:0 }
+.source-note.compact { padding:5px; width:32px; background:transparent; color:var(--muted) }
+.source-note:hover { color:var(--accent); background:var(--hover) }
+.daily-note-row { display:flex; padding:4px 16px 8px; flex:none }
+.notes .note-source { margin:0 8px 6px 0; padding:7px 10px; background:var(--accent-soft); border-radius:8px; color:var(--accent) }
+.workspace-search { width:min(590px,94vw); max-height:74dvh; border:1px solid var(--line); border-radius:18px; color:var(--text); background:var(--surface); padding:0 14px 12px; overflow:auto; white-space:normal }
+.workspace-search::backdrop { background:#10112288; backdrop-filter:blur(4px) }
+.workspace-search > div { display:flex; align-items:center; position:sticky; top:0; background:var(--surface); padding:12px 0; border-bottom:1px solid var(--line) }
+.workspace-search input { flex:1; min-width:0; padding:10px; background:var(--field); border-radius:10px }
+.workspace-search button { min-height:42px; padding:10px }
+.workspace-search > button { display:flex; align-items:center; gap:12px; text-align:left; width:100%; border-radius:9px }
+.workspace-search > button:hover { background:var(--hover) }
+.workspace-search > button div { flex:1; min-width:0; overflow-wrap:anywhere }
+.workspace-search small { display:block; color:var(--muted); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+@media(max-width:720px) { .source-note { min-height:42px } .source-note.compact { width:38px } }

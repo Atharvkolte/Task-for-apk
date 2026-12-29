@@ -1,0 +1,57 @@
+.note-editor { position:relative; min-width:0; flex:1 }
+.note-editor form { display:flex; align-items:center; gap:3px; padding:4px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:14px }
+.note-editor form { flex-wrap:wrap; margin:6px 0 }
+.note-editor form input { flex:1; min-width:120px; padding:8px }
+.note-editor a { color:var(--accent); text-decoration:underline }
+.note-commands { position:absolute; z-index:5; width:min(236px,90vw); padding:6px; border-radius:12px; background:var(--surface); border:1px solid var(--line); box-shadow:0 8px 28px #0003; max-height:40dvh; overflow:auto }
+.note-commands[data-floating=true] { position:fixed }
+.note-commands button { display:block; width:100%; text-align:left }
+.note-content .tiptap { outline:none; min-height:35vh; padding:12px 3px; font-size:16px; line-height:1.65; overflow-wrap:anywhere }
+.note-content.blank .tiptap > p:only-child::before { content:"Type / for commands or @ to link a page"; color:var(--muted); pointer-events:none; float:left; height:0 }
+.note-content p { margin:.35em 0 }
+.note-content :is(h1,h2,h3) { line-height:1.25; margin:1em 0 .4em }
+.note-content :is(ul,ol) { padding-left:1.6em }
+.note-content ul[data-type=taskList] { padding:0; list-style:none }
+.note-content ul[data-type=taskList] > li { display:flex; align-items:baseline; gap:8px }
+.note-content li > div { min-width:0; flex:1 }
+.note-content li[data-checked=true] > div > p { color:var(--muted); text-decoration:line-through }
+.note-content input { accent-color:var(--accent); width:17px; height:17px }
+.note-content blockquote { border-left:3px solid var(--accent); margin:1em 0; padding-left:16px }
+.note-content :is(pre,code) { background:var(--surface); border-radius:6px; padding:2px 5px }
+.note-content pre { padding:16px; overflow:auto; white-space:pre }
+.note-content hr { border:0; border-top:1px solid var(--line); margin:1.4em 0 }
+.note-content mark { background:#ffe181; color:#302707; border-radius:3px }
+.note-content [data-type=details] { display:flex; align-items:flex-start; gap:6px }
+.note-content [data-type=details] > div { flex:1; min-width:0 }
+.note-content [data-type=details] > button { min-height:26px; padding:0 6px; color:var(--accent) }
+.note-content [data-type=details] > button::before { content:"▶" }
+.note-content [data-type=details].is-open > button::before { content:"▼" }
+.note-content summary { display:block; font-weight:600 }
+.note-content summary:empty::before { content:"Toggle title"; color:var(--muted) }
+.note-editor { padding-right:32px }
+.note-content .tiptap { padding-bottom:64px }
+.note-commands { z-index:50; max-width:calc(100vw - 16px); overscroll-behavior:contain }
+.note-commands p { padding-inline:10px; font-size:14px; color:var(--muted) }
+.note-commands button[data-delete=true] { color:var(--danger,#df6161) }
+.note-commands kbd { float:right; font-size:12px; opacity:.8 }
+.note-commands button:hover { background:var(--hover) }
+.notes .block-controls button { position:absolute; z-index:4; opacity:0; pointer-events:none; display:grid; place-items:center; min-height:0; padding:0; background:var(--surface); color:var(--muted); border-radius:6px; transition:opacity .1s }
+.note-editor:hover .block-controls button,.block-controls[data-open=true] button,.block-controls button:focus-visible { opacity:1; pointer-events:auto }
+.notes .block-controls button:hover { color:var(--accent); background:var(--accent-soft) }
+.block-more { right:0; width:30px; height:28px; letter-spacing:1px; font-size:12px }
+.grow-table { touch-action:none; user-select:none; font-size:16px }
+.grow-table.row { height:20px; cursor:ns-resize }
+.grow-table.column { width:19px; cursor:ew-resize }
+.note-content:has(table) { margin-right:22px }
+.note-content .tiptap table { margin:16px 0 30px }
+.note-content .tiptap table :is(td,th) { min-width:0; overflow-wrap:anywhere }
+.note-content .tiptap a[data-page] { display:inline; font-weight:500 }
+@media (hover:none),(max-width:720px) {
+  .notes .block-controls button { opacity:1; pointer-events:auto }
+  .note-editor { padding-right:34px }
+  .notes .block-more { width:34px; height:34px }
+  .note-content:has(table) { margin-right:27px }
+  .grow-table.column { width:26px }
+  .grow-table.row { height:26px }
+}
+@media print { .block-controls { display:none } .note-editor { padding:0 } }

@@ -12,6 +12,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(TasklyWidgetPlugin.class);
         registerPlugin(SessionVaultPlugin.class);
+        registerPlugin(ReminderPlugin.class);
+        registerPlugin(WorkspaceExportPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

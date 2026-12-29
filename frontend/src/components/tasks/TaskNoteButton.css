@@ -1,0 +1,15 @@
+.task-note-btn { display:inline-flex; align-items:center; justify-content:center; color:var(--muted); border-radius:8px; width:30px; height:34px; padding:0; flex-shrink:0 }
+.task-note-btn:hover,.task-note-btn[data-linked=true],.task-note-btn.expanded { color:var(--accent); background:var(--accent-soft) }
+.task-note-btn.expanded { width:auto; gap:8px; padding:8px 14px; margin:8px 0; min-height:42px; align-self:flex-start }
+.task-note-picker { color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px; width:min(410px,92vw); max-height:85dvh; overflow-wrap:anywhere; text-align:left; white-space:normal; cursor:default }
+.task-note-picker::backdrop { background:#0008 }
+.task-note-picker h3 { margin:0 }
+.task-note-picker p { color:var(--muted); margin:8px 0 16px }
+.task-note-picker button,.task-note-picker input { display:block; width:100%; text-align:left; min-height:44px; border-radius:9px; padding:10px 12px; color:var(--text) }
+.task-note-picker > button:first-of-type:not(:last-child) { background:var(--accent-soft); color:var(--accent); font-weight:600 }
+.task-note-picker input { margin:14px 0 6px; background:var(--field); border:1px solid var(--line) }
+.task-note-picker button:hover { background:var(--hover) }
+.task-note-results { max-height:33dvh; overflow:auto }
+.note-backlink { display:flex; max-width:100%; align-items:center }
+.note-backlink button:last-child { flex:none }
+@media(max-width:700px) { .task-note-btn { width:36px; height:44px } }

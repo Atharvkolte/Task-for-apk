@@ -43,6 +43,7 @@ from app.schemas.workspace import (
     Zone,
 )
 from app.services.calendar import local_today, streaks
+from app.services.note_tools import register_notes
 from app.services.workspace import Workspace
 from app.timers import Command, timer
 
@@ -199,6 +200,8 @@ def install(app):
             ),
             meta={"securitySchemes": [{"type": "oauth2", "scopes": list(scopes)}]},
         )
+
+    register_notes(tool, workspace, jsonable_encoder)
 
     @tool(
         "Read your tasks with subtasks, list identifiers, priorities and due dates.",

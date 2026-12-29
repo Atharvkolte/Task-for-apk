@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/v1/sync", tags=["sync"])
 
 class Operation(Input):
     operation_id: UUID
-    entity: Literal["lists", "tasks", "habits", "entries"]
+    entity: Literal["lists", "tasks", "habits", "entries", "pages"]
     id: UUID
     base: int = Field(ge=0, strict=True)
     data: dict | None
@@ -30,7 +30,9 @@ async def push(body: Batch, store: Store):
 
 
 @router.get("/pull")
-async def pull(store: Store, cursor: Annotated[int, Query(ge=0)] = 0):
+async def pull(
+    store: Store, cursor: Annotated[int, Query(ge=0)] = 0, pages: bool = False
+):
     # Same owner lock as REST writes. Never advance beyond uncommitted changes.
     await store.lock()
-    return await pull_changes(store, cursor)
+    return await pull_changes(store, cursor, pages)

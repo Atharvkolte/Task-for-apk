@@ -55,6 +55,18 @@ class Grant(Base):
     access_until: Mapped[datetime | None]
 
 
+class NotePage(Owned, Base):
+    __tablename__ = "note_pages"
+    title: Mapped[str]
+    icon: Mapped[str]
+    body: Mapped[str]
+    parent_id: Mapped[UUID | None]
+    source_key: Mapped[str | None]
+    trash_id: Mapped[UUID | None]
+    favorite: Mapped[bool] = mapped_column(server_default="false")
+    position: Mapped[int] = mapped_column(server_default="0")
+
+
 class TaskList(Owned, Base):
     __tablename__ = "task_lists"
     __table_args__ = (UniqueConstraint("user_id", "id"),)
@@ -78,6 +90,7 @@ class Task(Owned, Base):
         Index("ix_tasks_owner_list", "user_id", "list_id"),
     )
     list_id: Mapped[UUID | None]
+    note_page_id: Mapped[UUID | None]
     title: Mapped[str]
     description: Mapped[str] = mapped_column(server_default="")
     completed: Mapped[bool] = mapped_column(server_default="false")

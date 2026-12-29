@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
 import { StarIcon, AlertIcon, CalendarIcon, BellIcon, RepeatIcon, TrashIcon, CheckIcon } from "../common/Icons.jsx";
-import ConfirmDialog from "../common/ConfirmDialog.jsx";
+import DeleteTaskDialog from "../tasks/DeleteTaskDialog.jsx";
+import TaskNoteButton from "./TaskNoteButton.jsx";
 import TaskDetails from "./TaskDetails.jsx";
 import TaskCheckButton from "./TaskCheckButton.jsx";
 import CalendarPopover from "./CalendarPopover.jsx";
@@ -11,7 +12,7 @@ import { formatTimeRange } from "../calendar/calendarUtils.js";
 import "./TaskItem.css";
 
 export default function TaskItem({ task }) {
-  const { toggleTask, updateTask, deleteTask } = useTasks();
+  const { toggleTask, updateTask } = useTasks();
   const [open, setOpen] = useState(false);
   const [titleDraft, setTitleDraft] = useState(task.title || "");
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -162,6 +163,7 @@ export default function TaskItem({ task }) {
         </span>
 
         <div className="row-actions" ref={actionsRef} onClick={(e) => e.stopPropagation()}>
+          <TaskNoteButton task={task} />
           <button
             type="button"
             className={`row-cal-btn ${hasSchedule ? "set" : ""} ${calendarOpen ? "open" : ""}`}
@@ -247,20 +249,11 @@ export default function TaskItem({ task }) {
         </div>
       </div>
 
-      {open && <TaskDetails task={task} onClose={handleCloseDetails} />}
+      {open && <TaskDetails onDelete={() => setConfirmDeleteOpen(true)} task={task} onClose={handleCloseDetails} />}
 
-      <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete task?"
-        message={`Are you sure you want to delete "${task.title || "this task"}"?`}
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
+      {confirmDeleteOpen && <DeleteTaskDialog task={task}
         onCancel={() => setConfirmDeleteOpen(false)}
-        onConfirm={() => {
-          setConfirmDeleteOpen(false);
-          deleteTask(task.id);
-        }}
-      />
+        onDeleted={() => setConfirmDeleteOpen(false)} />}
     </div>
   );
 }

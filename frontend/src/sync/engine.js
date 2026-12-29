@@ -22,10 +22,21 @@ export function batch(state) {
     if (!first.has(key)) first.set(key, op);
   }
   const ops = Array.from(first.values());
-  const order = (op) =>
-    op.data ? tables.indexOf(op.entity) : 8 - tables.indexOf(op.entity);
+  const order = (op) => {
+    // Release task links before moving pages to Trash.
+    if (op.entity === "pages" && op.data?.trash_id) return 10;
+    return op.data ? tables.indexOf(op.entity) : 8 - tables.indexOf(op.entity);
+  };
   const selected = ops.sort((a, b) => order(a) - order(b)).slice(0, 50);
-  return selected.map((op) => {
+  // Keep attachment-heavy pushes small while retaining dependency order.
+  let size = 0;
+  const chunk = [];
+  for (const op of selected) {
+    size += JSON.stringify(op).length;
+    if (chunk.length && size > 1200000) break;
+    chunk.push(op);
+  }
+  return chunk.map((op) => {
     op.sent = true;
     const copy = { ...op };
     delete copy.sent;
@@ -160,6 +171,10 @@ export function syncEngine(owner, expire) {
         }
         if (state.schema !== 1)
           throw new Error("Unsupported workspace version");
+        if (!state.pages) {
+          state.pages = [];
+          state.cursor = 0;
+        }
         const result = await fn(state);
         await storage.save(state);
         emit({
@@ -195,7 +210,7 @@ export function syncEngine(owner, expire) {
         }
         if (!active) return;
         const cursor = await transaction((state) => state.cursor);
-        const response = await api("/sync/pull?cursor=" + cursor);
+        const response = await api("/sync/pull?pages=true&cursor=" + cursor);
         await transaction((state) => merge(state, response));
         if (active && response.changes.length) refresh();
       });
@@ -241,6 +256,7 @@ export function syncEngine(owner, expire) {
       force ||
       summary.tasks ||
       summary.habits ||
+      summary.pages ||
       summary.entries ||
       summary.lists > 1 ||
       (summary.lists && preview.lists[0].name !== "My Tasks")
@@ -252,6 +268,7 @@ export function syncEngine(owner, expire) {
   }
   const engine = {
     todoAPI: wrap("todoAPI"),
+    notesAPI: wrap("notesAPI"),
     habitAPI: wrap("habitAPI"),
     subscribe: (fn) => {
       listeners.add(fn);

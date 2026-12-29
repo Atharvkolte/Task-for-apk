@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 export const APP_ROUTES = [
   { id: "todo", label: "Tasks", path: "/app/tasks" },
   { id: "calendar", label: "Calendar", path: "/app/calendar" },
+  { id: "notes", label: "Notes", path: "/app/notes" },
   { id: "streak", label: "Habits", path: "/app/habits" },
 ];
 

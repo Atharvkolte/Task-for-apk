@@ -26,6 +26,8 @@ from app.models import Grant, OAuthClient, User
 
 router = APIRouter(prefix="/api/v1/connections")
 SCOPES = {
+    "notes:read": "Read note titles, content and page hierarchy, excluding attachment files",
+    "notes:write": "Create, rename and append to note pages",
     "habits:read": "Read habits, timers, entries and streaks",
     "habits:write": "Create habits, control timers and log check-ins, counts and minutes",
     "habits:edit": "Edit habit names, goals, units and settings",

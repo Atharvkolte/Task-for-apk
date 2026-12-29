@@ -8,6 +8,7 @@ import ChibiPet from "./components/ChibiPet.jsx";
 import { characters, defaultCharacter } from "./chibi.config.js";
 import useLocalStorage from "./hooks/useLocalStorage.js";
 import TodoPage from "./pages/TodoPage.jsx";
+import NotesPage from "./pages/NotesPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import StreakPage from "./pages/StreakPage.jsx";
 import useReminders from "./hooks/useReminders.js";
@@ -115,7 +116,7 @@ export default function App() {
   }, [tab, isMobile]);
 
   useEffect(() => {
-    if (isMobile && sidebarOpen) document.querySelector(".sidebar button")?.focus();
+    if (isMobile && sidebarOpen) document.querySelector(".sidebar button, .notes aside button")?.focus();
     function escape(event) {
       if (event.key === "Escape" && isMobile && sidebarOpen && !document.querySelector('[class*="modal-backdrop"], .overlay')) {
         setSidebarOpen(false);
@@ -126,7 +127,7 @@ export default function App() {
     window.tasklyBack = () => {
       if (document.querySelector(".theme-picker")) {
         document.querySelector(".theme-toggle").click();
-      } else if (document.querySelector('.overlay, [class*="modal-backdrop"], .sidebar-backdrop, .cal-popover, .mobile-task-menu')) {
+      } else if (document.querySelector('.overlay, [class*="modal-backdrop"], .sidebar-backdrop, .note-shade, .cal-popover, .mobile-task-menu')) {
         document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       } else return false;
       return true;
@@ -198,6 +199,8 @@ export default function App() {
             onCloseSidebar={() => setSidebarOpen(false)}
             onMobileNavigate={closeSidebarOnMobile}
           />
+        ) : tab === "notes" ? (
+          <NotesPage sidebarOpen={sidebarOpen} isMobile={isMobile} setSidebarOpen={setSidebarOpen} />
         ) : tab === "calendar" ? (
           <CalendarPage
             sidebarOpen={sidebarOpen}

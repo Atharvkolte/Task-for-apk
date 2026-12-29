@@ -1,9 +1,13 @@
-export const tables = ["lists", "habits", "tasks", "entries"];
+import { remapLinks } from "../pages/noteTools.js";
+
+export const tables = ["lists", "habits", "pages", "tasks", "entries"];
 const fields = {
+  pages: ["title", "icon", "body", "source_key", "parent_id", "trash_id", "favorite", "position"],
   lists: ["name", "position"],
   tasks: [
     "title",
     "list_id",
+    "note_page_id",
     "description",
     "completed",
     "starred",
@@ -24,6 +28,7 @@ const fields = {
 export const keyOf = (entity, id) => entity + "/" + id;
 export const empty = () => ({
   schema: 1,
+  pages: [],
   lists: [],
   habits: [],
   tasks: [],
@@ -103,7 +108,7 @@ export async function snapshot(store) {
 
 export function counts(data) {
   return {
-    ...Object.fromEntries(tables.map((t) => [t, data[t].length])),
+    ...Object.fromEntries(tables.map((t) => [t, data[t]?.length ?? 0])),
     subtasks: data.tasks.reduce((n, row) => n + (row.subtasks?.length || 0), 0),
   };
 }
@@ -137,7 +142,7 @@ export async function migrate(state, source, owner, guest = false) {
   const added = counts(source);
   for (const entity of tables) {
     ids[entity] = new Map();
-    for (const old of source[entity]) {
+    for (const old of source[entity] ?? []) {
       if (old.id == null || ids[entity].has(String(old.id)))
         throw new Error("Duplicate or missing record ID. Import stopped.");
       const row = structuredClone(old);
@@ -146,6 +151,8 @@ export async function migrate(state, source, owner, guest = false) {
         throw new Error("Record already present. Import stopped.");
       ids[entity].set(String(old.id), row.id);
       if (entity === "tasks") {
+        if (old.note_page_id)
+          row.note_page_id = ids.pages.get(String(old.note_page_id)) ?? null;
         if (old.list_id != null) {
           row.list_id = ids.lists.get(String(old.list_id));
           if (!row.list_id)
@@ -154,6 +161,18 @@ export async function migrate(state, source, owner, guest = false) {
         for (const child of row.subtasks || [])
           child.id = await map("subtask:" + old.id, child.id);
       }
+      if (entity === "pages" && old.source_key) {
+        const [type, key, extra] = old.source_key.split("/");
+        if (type === "habit") row.source_key = "habit/" + await map("habits", key) + "/" + extra;
+        if (type === "list") row.source_key = "list/" + await map("lists", key);
+        if (type === "step") row.source_key = "step/" + await map("tasks", key) + "/" + await map("subtask:" + key, extra);
+      }
+      if (entity === "pages" && old.body)
+        row.body = await remapLinks(old.body, id => map("pages", id), id => map("tasks", id));
+      if (entity === "pages" && old.trash_id)
+        row.trash_id = await map("trash", old.trash_id);
+      if (entity === "pages" && old.parent_id)
+        row.parent_id = await map("pages", old.parent_id);
       if (entity === "entries") {
         row.habit_id = ids.habits.get(String(old.habit_id));
         if (!row.habit_id)

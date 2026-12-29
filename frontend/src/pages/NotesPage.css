@@ -1,0 +1,134 @@
+.notes { display:flex; width:100%; min-height:0 }
+.notes aside { width:260px; background:var(--side); border-right:1px solid var(--line); padding:20px 14px; overflow:auto }
+.notes h2 { margin:0 0 18px }
+.notes h3 { margin:28px 6px 10px; font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted) }
+.notes button { border-radius:8px; padding:9px; min-height:38px }
+.notes button:hover { background:var(--hover) }
+.notes .note-new,.note-row[data-active=true] { background:var(--accent-soft); color:var(--accent); border-radius:9px }
+.notes aside .note-new { width:100%; font-weight:600 }
+.note-row { display:flex; align-items:center; margin:2px 0 }
+.note-name,.notes header button,.note-links button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100% }
+.note-name { flex:1; min-width:0; text-align:left }
+.notes article { flex:1; min-width:0; display:flex; flex-direction:column; overflow:auto }
+.notes header,.note-links { display:flex; align-items:center; flex-wrap:wrap; font-size:14px; color:var(--muted) }
+.notes header { padding:8px 16px; border-bottom:1px solid var(--line) }
+.notes small { margin-left:auto; padding:0 8px }
+.note-paper { display:flex; flex-direction:column; width:min(100%,850px); margin:0 auto; padding:clamp(20px,5vw,64px); flex:1; gap:12px }
+.note-paper select { font-size:36px; align-self:flex-start; cursor:pointer }
+.note-paper option { background:var(--surface) }
+.note-paper > input { font-size:clamp(27px,4vw,40px); font-weight:700; min-width:0 }
+.note-links button { color:var(--accent); background:var(--surface); margin:0 6px 6px 0 }
+.note-empty { margin:auto; text-align:center }
+@media(max-width:700px) {
+
+
+  .notes button { min-height:44px }
+  .notes header { padding:4px 8px }
+}
+.note-trash { margin-top:22px; padding:14px 6px; border-top:1px solid var(--line); color:var(--muted) }
+.note-trash summary { cursor:pointer; padding:8px 0 }
+.note-trash > div { display:flex; align-items:center; justify-content:space-between; gap:6px; overflow-wrap:anywhere }
+.note-trash button { color:var(--accent); flex:none }
+
+.note-template,.note-search { width:100%; margin-top:12px; padding:11px; background:var(--field); border:1px solid var(--line); border-radius:9px; font-size:14px }
+.note-shortcut { display:block; width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left }
+.note-result { border-bottom:1px solid var(--line); padding-bottom:10px }
+.note-result small { display:block; color:var(--muted); overflow-wrap:anywhere }
+.note-recent { margin-top:14px; color:var(--muted) }
+.note-recent summary,.note-menu summary { cursor:pointer; padding:9px }
+.notes .note-root { padding:10px 5px; margin:12px 0 0 }
+.note-row[draggable] { cursor:grab }
+.note-row[data-drop=before] { box-shadow:0 -2px var(--accent) }
+.note-row[data-drop=inside] { outline:2px solid var(--accent) }
+.notes[data-focus=true] { position:fixed; inset:0; z-index:800; background:var(--bg); padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) }
+.notes[data-focus=true] aside { display:none }
+.notes[data-focus=true] .note-paper { width:min(100%,1020px) }
+.notes .note-star { color:var(--accent); font-size:22px; line-height:1 }
+.note-menu { position:relative }
+.note-menu summary { list-style:none; letter-spacing:2px }
+.note-menu > div { position:absolute; z-index:12; top:100%; right:0; width:min(265px,80vw); max-height:62dvh; overflow:auto; padding:9px; background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 35px #0003 }
+.note-menu button,.note-menu label,.note-menu small { display:block; text-align:left; width:100% }
+.note-menu label { padding:9px }
+.note-menu select { display:block; width:100%; margin-top:6px; border-radius:7px; padding:8px; background:var(--field) }
+.note-menu small { color:var(--muted); margin:6px 0 }
+.note-toast { position:fixed; z-index:900; bottom:calc(25px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); padding:12px 18px; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 5px 28px #0003 }
+.note-content a[data-page] { cursor:pointer; border-radius:5px; padding:2px 4px; background:var(--accent-soft); text-decoration:none }
+@media(max-width:700px) {
+  .notes header { justify-content:flex-end }
+  .notes header > button:first-child { margin-right:auto }
+  .note-menu { position:static }
+  .note-menu > div { position:fixed; top: auto; bottom:calc(16px + env(safe-area-inset-bottom)); right:12px; width:calc(100vw - 24px) }
+}
+.note-reorder { display:flex }
+.note-reorder button:disabled { opacity:.45; cursor:default }
+
+.note-cover { height:clamp(110px,18vw,200px); border-radius:14px; flex:none; print-color-adjust:exact }
+.note-cover[data-cover=dawn] { background:radial-gradient(circle at 68% 65%,#fff8bb 0 8%,transparent 8.3%),linear-gradient(165deg,transparent 66%,#964560 66.3%),linear-gradient(25deg,#623a63 28%,transparent 28.4%),linear-gradient(#bc89c8,#ffa885 70%,#ffd992) }
+.note-cover[data-cover=lake] { background:linear-gradient(175deg,transparent 70%,#487d91 71%,#9fdad0),linear-gradient(148deg,transparent 55%,#24586a 55.3%),linear-gradient(30deg,#38818a 43%,transparent 43.3%),linear-gradient(#85c4cd,#f1dcab) }
+.note-cover[data-cover=night] { background:radial-gradient(circle at 72% 38%,#fff8db 0 6%,transparent 6.3%),radial-gradient(#fff9 1px,transparent 1px) 0 0/43px 39px,linear-gradient(15deg,#242348 23%,transparent 23.4%),linear-gradient(#171a38,#775599) }
+.note-print-title { display:none }
+.note-versions { padding:16px; background:var(--surface); border-radius:12px; overflow-wrap:anywhere }
+.note-versions > button { float:right }
+.note-versions summary { cursor:pointer; padding:10px 0 }
+.note-versions p { color:var(--muted); font-size:14px }
+.note-content table { border-collapse:collapse; table-layout:fixed; width:100%; margin:14px 0 }
+.note-content :is(td,th) { border:1px solid var(--line); padding:6px 10px; vertical-align:top; text-align:left }
+.note-content th,.note-content .selectedCell { background:var(--surface) }
+.note-content [data-callout] { border-radius:10px; background:var(--accent-soft); border-left:4px solid var(--accent); padding:10px 18px; margin:12px 0 }
+.note-content figure { margin:16px 0 }
+.note-content figure img { max-width:100%; max-height:480px; border-radius:10px; display:block }
+.note-content figure button,.note-content [data-task-ref] { color:var(--accent); background:var(--surface); max-width:100%; overflow-wrap:anywhere; text-align:left }
+.note-content .ProseMirror-selectednode { outline:2px solid var(--accent) }
+.note-editor .drag-handle { cursor:grab; color:var(--muted); font-size:21px; padding:0 4px }
+@media print {
+  body,.app,.app-body,.notes,.notes article,.note-paper,.note-editor { display:block!important; position:static!important; width:auto!important; height:auto!important; overflow:visible!important; margin:0!important; padding:0!important; background:white!important; color:black!important }
+  .app > :not(.app-body),.notes aside,.notes header,.note-paper > :not(.note-editor,.note-cover,.note-print-title),.note-editor > :not(.note-content),.note-toast,.note-content [data-type=details] > button { display:none!important }
+  .note-print-title,.note-content [data-type=detailsContent] { display:block!important }
+  .note-content * { color:black!important; border-color:#bbb!important; white-space:pre-wrap!important }
+  .note-content.blank .tiptap > p:only-child::before { content:none }
+  .note-content :is(tr,figure,pre) { break-inside:avoid }
+}
+
+/* Keep the directory scroll independent from the editor and Trash. */
+.notes { position:relative }
+.notes[data-focus=true] { position:fixed }
+.notes aside { display:flex; flex-direction:column; flex:none; width:clamp(235px,21vw,320px); min-height:0; overflow:hidden; padding:12px 10px 8px; gap:7px }
+.notes[data-drawer=false] aside { display:none }
+.note-side-head { display:flex; justify-content:space-between; align-items:center; padding-inline:5px }
+.notes .note-side-head h2 { margin:0; font-size:18px }
+.note-side-head button { font-size:20px; color:var(--muted) }
+.notes aside button,.notes aside summary { min-height:30px; padding:5px 7px; font-size:14px }
+.notes aside .note-side-head button { font-size:20px; line-height:1 }
+.notes aside :is(.note-search,.note-template) { margin:0; padding:8px 9px; flex:none }
+.note-directory { min-height:0; flex:1; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 2px 12px }
+.notes .note-directory h3 { margin:12px 5px 4px; padding:3px 0; font-size:11px }
+.note-directory .note-row { margin:0; gap:0 }
+.note-row .note-name { padding-inline:3px }
+.note-row > button:not(.note-name) { width:26px; padding:0; flex:none; color:var(--muted) }
+.note-row > button:disabled { opacity:.45 }
+.note-recent { margin-top:5px }
+.notes .note-trash { flex:none; max-height:40%; overflow:auto; padding:5px 0; margin:0 }
+.notes .note-trash summary { cursor:pointer }
+.note-trash .note-purge { width:100%; margin-top:6px; color:var(--danger,#e46767); background:color-mix(in srgb,currentColor 10%,transparent) }
+.note-empty { max-width:440px; padding:20px }
+.note-empty p { line-height:1.6; color:var(--muted) }
+@media(max-width:720px) {
+  .notes aside { position:absolute; inset:0 auto 0 0; width:min(86vw,330px); z-index:21; box-shadow:8px 0 32px #0003; padding-bottom:max(10px,env(safe-area-inset-bottom)) }
+  .notes .note-shade { position:absolute; inset:0; width:100%; height:100%; border-radius:0; background:#090b1480; z-index:20 }
+  .notes .note-shade:hover { background:#090b1480 }
+  .notes aside button,.notes aside summary { min-height:36px }
+  .note-row > button:not(.note-name) { width:32px }
+  .notes aside :is(.note-search,.note-template) { font-size:16px }
+}
+.note-expand svg { display:none }
+@media(max-width:720px) {
+  .notes header { flex-wrap:nowrap; justify-content:flex-start }
+  .notes header > button:first-child { margin:0; flex:none }
+  .notes header .note-crumb { min-width:0; padding-inline:4px; text-align:left }
+  .notes header .note-crumb:has(+ .note-crumb),.notes header .note-saved,.note-expand span { display:none }
+  .notes header .note-star { margin-left:auto }
+  .notes header :is(.note-star,.note-expand,.note-menu) { flex:none }
+  .note-expand svg { display:block }
+  .notes .note-paper { gap:7px; padding:16px 14px 48px 20px }
+  .notes .note-paper > select { font-size:28px }
+}

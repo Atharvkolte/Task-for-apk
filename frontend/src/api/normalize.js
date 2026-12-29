@@ -45,6 +45,7 @@ export function taskFromApi(task) {
   return {
     id: task.id,
     listId: task.list_id,
+    notePageId: task.note_page_id ?? null,
     title: task.title,
     description: task.description || "",
     completed: task.completed,
@@ -77,6 +78,7 @@ const toReminderTimestamp = (value) => {
 
 const TASK_FIELDS = {
   listId: "list_id",
+  notePageId: "note_page_id",
   title: "title",
   description: "description",
   completed: "completed",

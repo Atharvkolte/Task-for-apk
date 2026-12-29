@@ -1,3 +1,4 @@
+import SourceNote from "../notes/SourceNote.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useHabits } from "../../context/HabitContext.jsx";
 import {
@@ -182,6 +183,8 @@ export default function HabitDetailModal({ habitId, onClose, onEdit, onRequestDe
             )}
           </div>
 
+          <SourceNote source={"habit/" + habit.id + "/" + selectedDate} title={habit.name + " · " + selectedDate}
+            icon="🌱" label="Open reflection page" seed={noteDraft} />
           <textarea
             rows={2}
             placeholder="Write a quick reflection or journal note for this day..."

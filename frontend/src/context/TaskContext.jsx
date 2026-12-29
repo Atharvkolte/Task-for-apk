@@ -153,8 +153,8 @@ export function TaskProvider({ children }) {
     });
   };
 
-  const deleteTask = (id) =>
-    report(() => todoAPI.deleteTask(id), () => setTasks((all) => all.filter((task) => task.id !== id)));
+  const deleteTask = (id, trash) =>
+    report(() => todoAPI.deleteTask(id, trash), () => setTasks((all) => all.filter((task) => task.id !== id)));
 
   const deleteCompletedTasks = async (taskIds = []) => {
     const requested = new Set(taskIds);

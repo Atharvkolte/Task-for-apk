@@ -176,6 +176,30 @@ async def test_mcp(client):
         await call(readonly, "create_tasks", create, True)
         token = await exchange(await consent(first, " ".join(SCOPES)))
         other = await exchange(await consent(second, " ".join(SCOPES)))
+        note = {
+            "title": "Study journal",
+            "text": "Keep this",
+            "idempotency_key": "note-one",
+        }
+        await call(readonly, "list_notes", {}, True)
+        await call(readonly, "create_note", note, True)
+        created_note = await call(token, "create_note", note)
+        assert created_note == await call(token, "create_note", note)
+        assert "Study journal" in await call(
+            token, "list_notes", {"query": "Keep this"}
+        )
+        assert "Study journal" not in await call(other, "list_notes", {})
+        pages = (await client.get("sync/pull?pages=true", headers=first)).json()[
+            "changes"
+        ]
+        page = next(c["data"] for c in pages if c["entity"] == "pages")
+        target = {"page_id": page["id"]}
+        await call(other, "get_note", target, True)
+        await call(other, "create_note", {**note, "parent_id": page["id"]}, True)
+        patch = {**target, "append": "Next step", "version": page["version"]}
+        await call(token, "update_note", patch)
+        await call(token, "update_note", patch, True)
+        assert "Next step" in await call(token, "get_note", target)
         result = await call(token, "create_tasks", create)
         assert result == await call(token, "create_tasks", create)
         tasks = (await client.get("tasks", headers=first)).json()

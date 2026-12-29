@@ -1,8 +1,8 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor } from "@capacitor/core";
 import { useState } from "react";
 import { useAccount } from "../context/AuthContext.jsx";
 
-const exporter = registerPlugin("WorkspaceExport");
+import { exporter } from "./noteFiles.js";
 
 export default function AccountControls({ settings }) {
   const { user, services, manage } = useAccount();
