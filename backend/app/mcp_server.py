@@ -459,16 +459,21 @@ def install(app):
                 ),
             }
 
-    uri = "ui://taskly/timer-v2.html"
+    uri = "ui://taskly/timer-v3.html"
 
     @server.resource(
         "ui://taskly/timer-v1.html", mime_type="text/html;profile=mcp-app"
     )
     @server.resource(
+        "ui://taskly/timer-v2.html", mime_type="text/html;profile=mcp-app"
+    )
+    @server.resource(
         uri, mime_type="text/html;profile=mcp-app", meta={"ui": {"prefersBorder": True}}
     )
     def timer_widget() -> str:
-        return Path(__file__).with_name("timer.html").read_text(encoding="utf8")
+        template = Path(__file__).with_name("timer.html").read_text(encoding="utf8")
+        bridge = Path(__file__).with_name("timer-bridge.js").read_text(encoding="utf8")
+        return template.replace("/* TASKLY_BRIDGE */", bridge)
 
     @server.tool(
         description="Display the live Taskly stopwatch for a timer habit. Read the version before controlling the timer. Use list_habits to find its ID.",

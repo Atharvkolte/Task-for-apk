@@ -14,22 +14,17 @@ p{font-size:13px;margin:6px 0 15px}
 button{flex:1;padding:12px 8px;cursor:pointer;border-radius:12px;border:1px solid #9881dd75;background:transparent;color:inherit;font:600 14px system-ui}
 #primary{background:#6745c8;color:white}button:disabled{opacity:.55}
 </style>
+<body>
 <header><b>Taskly · Timer</b><span id="status">Connecting</span></header>
 <h2 id="name">Focus session</h2><output aria-live="off" id="clock">00:00:00</output>
 <progress aria-label="Session progress" id="bar" max="1" value="0"></progress>
 <p id="goal"></p><footer><button id="primary" disabled>Start</button><button id="finish" hidden>Finish</button><button id="refresh">Refresh</button></footer>
 <div role="status" id="message"></div>
-<script>
-const el=id=>document.getElementById(id),pending=new Map();
-let timer,received,busy=false,requestId=0,connected=false;
-function rpc(method,params){
-  return new Promise((resolve,reject)=>{
-    const id=++requestId;
-    const handle=setTimeout(()=>{pending.delete(id);reject(Error())},30000);
-    pending.set(id,m=>{clearTimeout(handle);pending.delete(id);m.error?reject(Error()):resolve(m.result)});
-    parent.postMessage({jsonrpc:"2.0",id,method,params},"*");
-  });
-}
+<script type="module">
+/* TASKLY_BRIDGE */
+const el=id=>document.getElementById(id);
+const app=window.tasklyBridge;
+let timer,received,busy=false;
 function tick(){
   if(!timer)return;
   const ms=timer.elapsed_ms+(timer.state==="running"?Math.max(0,Date.now()-received):0);
@@ -56,7 +51,7 @@ async function send(action){
   const name=action?"control_timer":"show_timer",args={habit_id:timer.habit_id};
   if(action)args.command={action,version:timer.version,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"};
   try{
-    const result=connected||!window.openai?.callTool?await rpc("tools/call",{name,arguments:args}):await window.openai.callTool(name,args);
+    const result=await app.callServerTool({name,arguments:args});
     if(result?.isError||!result?.structuredContent?.habit_id)throw Error();
     render(result);
     el("message").textContent="";
@@ -70,22 +65,11 @@ async function send(action){
 el("primary").onclick=()=>send(({running:"pause",paused:"resume"})[timer.state]||"start");
 el("finish").onclick=()=>send("finish");
 el("refresh").onclick=()=>send();
-window.addEventListener("message",({source,data})=>{
-  if(source!==parent||data?.jsonrpc!=="2.0")return;
-  if(data.method==="ui/notifications/tool-result")render(data.params);
-  else pending.get(data.id)?.(data);
+app.ontoolresult=render;
+app.connect().catch(()=>{
+  el("message").textContent="Unable to connect to ChatGPT. Reopen Taskly to refresh.";
 });
-window.addEventListener("openai:set_globals",e=>render(e.detail?.globals?.toolOutput));
-// ChatGPT can expose the legacy bridge while still waiting for MCP Apps initialization.
-rpc("ui/initialize",{appInfo:{name:"Taskly",version:"1.0.1"},appCapabilities:{},protocolVersion:"2026-01-26"})
-.then(()=>{
-  connected=true;
-  parent.postMessage({jsonrpc:"2.0",method:"ui/notifications/initialized",params:{}},"*");
-  parent.postMessage({jsonrpc:"2.0",method:"ui/notifications/size-changed",params:{height:document.documentElement.scrollHeight}},"*");
-})
-.catch(()=>{if(!timer)el("message").textContent="Open this timer in ChatGPT."});
-render(window.openai?.toolOutput);
 setInterval(tick,500);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)send()});
 setInterval(()=>{if(!document.hidden&&timer&&timer.state!=="finished")send()},15000);
-</script></html>
+</script></body></html>
