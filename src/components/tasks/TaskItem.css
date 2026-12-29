@@ -177,38 +177,59 @@
 
 @media (max-width: 720px) {
   .task-row {
-    gap: 8px;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-areas: "check title" ". badges" ". actions";
+    gap: 4px 8px;
     padding: 8px 4px;
+    align-items: center;
   }
 
   .task-inline-input {
+    grid-area: title;
+    width: 100%;
     font-size: 16px;
   }
 
   .check {
+    grid-area: check;
+    justify-self: center;
+    margin: 0;
     position: relative;
-    padding: 11px;
-    margin: -11px -4px -11px -6px;
-    background-clip: content-box;
-    min-width: 40px;
-    min-height: 40px;
-    display: grid;
-    place-items: center;
+  }
+
+  .check::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
+  .task-title {
+    grid-area: title;
+    overflow-wrap: anywhere;
   }
 
   .badges {
+    grid-area: badges;
+    flex-wrap: wrap;
+    padding: 0 4px;
+  }
+
+  .badges:empty {
     display: none;
   }
 
   .row-actions {
-    gap: 0;
+    grid-area: actions;
+    justify-self: end;
+    gap: 4px;
   }
 
   .row-cal-btn,
   .row-delete-btn,
   .star {
     opacity: 1;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 }
