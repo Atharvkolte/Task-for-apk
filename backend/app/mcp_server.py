@@ -459,8 +459,11 @@ def install(app):
                 ),
             }
 
-    uri = "ui://taskly/timer-v1.html"
+    uri = "ui://taskly/timer-v2.html"
 
+    @server.resource(
+        "ui://taskly/timer-v1.html", mime_type="text/html;profile=mcp-app"
+    )
     @server.resource(
         uri, mime_type="text/html;profile=mcp-app", meta={"ui": {"prefersBorder": True}}
     )
