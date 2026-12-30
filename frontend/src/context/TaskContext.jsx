@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { Capacitor } from "@capacitor/core";
 import { TasklyWidget } from "../api/widgetPlugin.js";
 import { useAccount } from "./AuthContext.jsx";
+import { resolveWidgetListId } from "../api/widgetList.js";
 import { taskFromApi, taskToApi } from "../api/normalize.js";
 import { todayISO } from "../utils/date.js";
 
@@ -11,8 +12,8 @@ export const useTasks = () => useContext(TaskContext);
 const listFromApi = (list) => ({ id: list.id, name: list.name, position: list.position });
 
 export function TaskProvider({ children }) {
-  const { services } = useAccount();
-  const { services: { todoAPI }, user } = useAccount();
+  const { services, user } = useAccount();
+  const { todoAPI } = services;
   const [tasks, setTasks] = useState([]);
   const [completionCount, setCompletionCount] = useState(0);
   const [lists, setLists] = useState([]);
@@ -183,6 +184,7 @@ export function TaskProvider({ children }) {
     const applyWidgetActions = async () => {
       if (busy) return;
       busy = true;
+      let needsAck = false;
       try {
         const { toggles = [], adds = [] } = await TasklyWidget.getPending();
         const ack = widgetAckRef.current;
@@ -190,20 +192,31 @@ export function TaskProvider({ children }) {
         const newToggles = toggles.filter((key) => !ack.toggles.includes(key));
         if (!newAdds.length && !newToggles.length) return;
 
+        let currentLists = listsRef.current;
         for (const item of newAdds) {
-          const list = listsRef.current.find((entry) => String(entry.id) === item.listId);
-          if (list) await addTask({ title: item.title, listId: list.id });
-          ack.adds.push(item.tempId);
+          let listId = resolveWidgetListId(item.listId, currentLists);
+          if (listId == null) {
+            const created = await todoAPI.createList({ name: "My Tasks" });
+            currentLists = [...currentLists, listFromApi(created)];
+            setLists(currentLists);
+            listId = created.id;
+          }
+          const saved = await addTask({ title: item.title, listId });
+          if (saved) {
+            ack.adds.push(item.tempId);
+            needsAck = true;
+          }
         }
         for (const key of newToggles) {
           const task = tasksRef.current.find((entry) => String(entry.id) === key);
           if (task && !task.completed) await toggleTask(task.id);
           ack.toggles.push(key);
+          needsAck = true;
         }
-        setWidgetTick((n) => n + 1); // forces a fresh snapshot + ack
       } catch (syncError) {
         console.warn("Could not apply the widget task update", syncError);
       } finally {
+        if (needsAck) setWidgetTick((n) => n + 1); // publish the snapshot and acknowledgements
         busy = false;
       }
     };

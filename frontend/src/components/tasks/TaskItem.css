@@ -189,19 +189,28 @@
 
 @media (max-width: 720px) {
   .task-row {
-    gap: 6px;
-    padding: 4px 2px;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-areas: "check title" ". badges" ". actions";
+    gap: 4px 8px;
+    padding: 8px 4px;
+    align-items: center;
     min-width: 0;
   }
 
   .task-inline-input {
+    grid-area: title;
+    width: 100%;
     font-size: 16px;
   }
 
   .task-row .task-check {
+    grid-area: check;
+    justify-self: center;
     position: relative;
     width: 36px;
     height: 44px;
+    margin: 0;
     padding: 0;
     border: 0;
     border-radius: 8px;
@@ -220,6 +229,12 @@
     box-sizing: border-box;
   }
 
+  .task-row .task-check::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
   .task-row .task-check.checked-state::before {
     background: var(--accent);
     border-color: var(--accent);
@@ -233,21 +248,30 @@
   }
 
   .task-title {
+    grid-area: title;
     overflow-wrap: anywhere;
     padding: 4px 0;
   }
 
   .badges {
+    grid-area: badges;
+    flex-wrap: wrap;
+    padding: 0 4px;
+  }
+
+  .badges:empty {
     display: none;
   }
 
   .row-actions {
-    gap: 0;
+    grid-area: actions;
+    justify-self: end;
+    gap: 4px;
   }
 
   .row-cal-btn, .mobile-task-more {
     opacity: 1;
-    width: 36px;
+    width: 44px;
     height: 44px;
   }
 
