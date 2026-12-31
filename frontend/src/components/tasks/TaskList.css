@@ -1,0 +1,170 @@
+/* Collapsible completed tasks section */
+.completed-section {
+  margin-top: 10px;
+}
+
+.done-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 6px 8px;
+}
+
+.done-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 8px;
+  margin-left: -8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+
+.done-toggle:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.done-toggle:active {
+  transform: scale(0.98);
+}
+
+.done-chev {
+  display: grid;
+  transform: rotate(-90deg);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.done-chev.open {
+  transform: rotate(0deg);
+}
+
+.delete-completed-btn {
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+
+.delete-completed-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.delete-completed-btn:active {
+  transform: scale(0.97);
+}
+
+/* Smooth expand/collapse animation for completed tasks */
+.completed-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.completed-collapse.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.completed-inner {
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .done-bar {
+    padding: 4px 0;
+  }
+
+  .done-toggle {
+    min-height: 40px;
+    padding: 8px 10px;
+    margin-left: 0;
+  }
+
+  .delete-completed-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+}
+/* Let the last completed row's actions extend past the animated list. */
+.completed-collapse.open .completed-inner:has(.mobile-task-menu) {
+  overflow: visible;
+}
+
+.task-grip {
+  flex: 0 0 26px;
+  height: 34px;
+  margin: 0 -6px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.task-grip:hover, .task-grip:focus-visible { color: var(--accent); background: var(--surface); }
+.task-lifted {
+  position: relative;
+  z-index: 5;
+  background: var(--surface);
+  border-radius: 10px;
+  opacity: .35;
+}
+.task-lifted .task-grip { cursor: grabbing; color: var(--accent); }
+@media (max-width: 720px), (pointer: coarse) {
+  .task-grip { height: 42px; margin: 0 -3px; flex-basis: 28px; }
+}
+.nav-item.list.drag-over { background:var(--accent-soft); box-shadow:inset 0 0 0 2px var(--accent); color:var(--accent) }
+.task-preview {
+  pointer-events:none;
+  width:fit-content;
+  max-width:min(320px,75vw);
+  padding:10px 16px;
+  border-radius:10px;
+  border:1px solid var(--accent);
+  color:var(--text);
+  background:var(--card);
+  box-shadow:0 5px 18px #0003;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.task-drop-tray {
+  position:fixed;
+  z-index:100;
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  left:10px;
+  right:10px;
+  display:flex;
+  gap:6px;
+  padding:8px;
+  overflow-x:auto;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--card);
+  box-shadow:0 4px 20px #0004;
+}
+.task-drop-chip {
+  flex:1 0 auto;
+  max-width:65vw;
+  padding:14px;
+  border-radius:10px;
+  text-align:center;
+  background:var(--surface);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.task-drop-chip.drag-over { color:var(--on-accent); background:var(--accent) }
