@@ -16,7 +16,7 @@ function pagePath(page, pages) {
   return names.join(" / ");
 }
 
-export default function TaskNoteButton({task, expanded = false, onOpen}) {
+export default function TaskNoteButton({task, expanded = false, onOpen, onChoose}) {
   const {services: {notesAPI}} = useAccount();
   const {refresh} = useTasks();
   const router = useRouter();
@@ -35,6 +35,7 @@ export default function TaskNoteButton({task, expanded = false, onOpen}) {
   }
 
   async function choose() {
+    onChoose?.();
     setBusy(true);
     setQuery("");
     setError("");
@@ -73,7 +74,7 @@ export default function TaskNoteButton({task, expanded = false, onOpen}) {
         <path d="M5 3h14a2 2 0 0 1 2 2v10l-6 6H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM15 21v-6h6"/>
         <path d={task.notePageId ? "M8 8h8M8 12h5" : "M8 10h7M11.5 6.5v7"}/>
       </svg>
-      {expanded && label}
+      {expanded ? label : <span>{label}</span>}
     </button>
     <dialog ref={dialog} className="task-note-picker" aria-label="Task note"
       onKeyDown={e => e.stopPropagation()} onClose={() => setOptions(null)}>

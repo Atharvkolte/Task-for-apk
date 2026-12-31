@@ -96,3 +96,7 @@
     padding: 8px 12px;
   }
 }
+/* Let the last completed row's actions extend past the animated list. */
+.completed-collapse.open .completed-inner:has(.mobile-task-menu) {
+  overflow: visible;
+}

@@ -1,7 +1,7 @@
 // One task row: click row to open dropdown, live rename title as you type or press Enter.
 import { useEffect, useRef, useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
-import { StarIcon, AlertIcon, CalendarIcon, BellIcon, RepeatIcon, TrashIcon, CheckIcon } from "../common/Icons.jsx";
+import { StarIcon, AlertIcon, CalendarIcon, BellIcon, RepeatIcon, TrashIcon } from "../common/Icons.jsx";
 import DeleteTaskDialog from "../tasks/DeleteTaskDialog.jsx";
 import TaskNoteButton from "./TaskNoteButton.jsx";
 import TaskDetails from "./TaskDetails.jsx";
@@ -19,6 +19,7 @@ export default function TaskItem({ task }) {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [menuAbove, setMenuAbove] = useState(false);
   const actionsRef = useRef(null);
   useEffect(() => {
     if (!actionsOpen) return;
@@ -108,62 +109,63 @@ export default function TaskItem({ task }) {
       >
         <TaskCheckButton checked={task.completed} onToggle={() => toggleTask(task.id)} />
 
-        {open ? (
-          <input
-            type="text"
-            className="task-inline-input"
-            value={titleDraft}
-            autoFocus
-            onClick={(e) => e.stopPropagation()}
-            onChange={handleTitleChange}
-            onBlur={commitTitle}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                commitTitle();
-                setOpen(false);
-              } else if (e.key === "Escape") {
-                setTitleDraft(task.title || "");
-                setOpen(false);
-              }
-            }}
-            aria-label="Rename task"
-          />
-        ) : (
-          <span className="task-title">{task.title}</span>
-        )}
+        <div className="task-summary">
+          {open ? (
+            <input
+              type="text"
+              className="task-inline-input"
+              value={titleDraft}
+              autoFocus
+              onClick={(e) => e.stopPropagation()}
+              onChange={handleTitleChange}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitTitle();
+                  setOpen(false);
+                } else if (e.key === "Escape") {
+                  setTitleDraft(task.title || "");
+                  setOpen(false);
+                }
+              }}
+              aria-label="Rename task"
+            />
+          ) : (
+            <span className="task-title">{task.title}</span>
+          )}
 
-        {task.priority > 0 && <span className="badge task-priority">Priority {task.priority}</span>}
-        <span className="badges">
-          {overdue && (
-            <span className="badge overdue" title="Overdue">
-              <AlertIcon /> Overdue
-            </span>
-          )}
-          {task.dueDate && !overdue && (
-            <span className="badge">
-              {formatDate(task.dueDate)}
-            </span>
-          )}
-          {task.reminder && (
-            <span className="badge">
-              <BellIcon /> {formatTimeRange(task.reminder, task.duration || 60)}
-            </span>
-          )}
-          {task.repeat !== "none" && (
-            <span className="badge">
-              <RepeatIcon />
-            </span>
-          )}
-          {task.subtasks.length > 0 && (
-            <span className="badge">
-              {task.subtasks.filter((s) => s.done).length}/{task.subtasks.length}
-            </span>
-          )}
-        </span>
+          <span className="badges">
+            {task.priority > 0 && <span className="badge task-priority">Priority {task.priority}</span>}
+            {overdue && (
+              <span className="badge overdue" title="Overdue">
+                <AlertIcon /> Overdue
+              </span>
+            )}
+            {task.dueDate && !overdue && (
+              <span className="badge">
+                {formatDate(task.dueDate)}
+              </span>
+            )}
+            {task.reminder && (
+              <span className="badge">
+                <BellIcon /> {formatTimeRange(task.reminder, task.duration || 60)}
+              </span>
+            )}
+            {task.repeat !== "none" && (
+              <span className="badge">
+                <RepeatIcon />
+              </span>
+            )}
+            {task.subtasks.length > 0 && (
+              <span className="badge">
+                {task.subtasks.filter((s) => s.done).length}/{task.subtasks.length}
+              </span>
+            )}
+          </span>
+        </div>
 
         <div className="row-actions" ref={actionsRef} onClick={(e) => e.stopPropagation()}>
-          <TaskNoteButton task={task} />
           <button
             type="button"
             className={`row-cal-btn ${hasSchedule ? "set" : ""} ${calendarOpen ? "open" : ""}`}
@@ -179,37 +181,37 @@ export default function TaskItem({ task }) {
             className="mobile-task-more"
             aria-label="More task actions"
             aria-expanded={actionsOpen}
-            onClick={() => { setCalendarOpen(false); setActionsOpen(prev => !prev); }}
-          >⋯</button>
-          {actionsOpen && <div className="mobile-task-menu">
-            <button type="button" onClick={() => { updateTask(task.id, { starred: !task.starred }); setActionsOpen(false); }}>
-              <StarIcon /> {task.starred ? "Unstar" : "Star"}
-            </button>
-            <button type="button" onClick={() => { setActionsOpen(false); setCalendarOpen(false); setConfirmDeleteOpen(true); }}>
-              <TrashIcon /> Delete
-            </button>
-          </div>}
-          <button
-            type="button"
-            className="row-delete-btn"
-            aria-label="Delete task"
-            title="Delete task"
-            onClick={() => {
+            onClick={event => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              setMenuAbove(window.innerHeight - rect.bottom < 170 && rect.top > 170);
               setCalendarOpen(false);
-              setConfirmDeleteOpen(true);
+              setActionsOpen(prev => !prev);
             }}
-          >
-            <TrashIcon />
-          </button>
-
-          <button
-            type="button"
-            className={`star ${task.starred ? "on" : ""}`}
-            aria-label="Star"
-            onClick={() => updateTask(task.id, { starred: !task.starred })}
-          >
-            <StarIcon />
-          </button>
+          >⋯</button>
+          <div className={actionsOpen ? "mobile-task-menu" : "task-secondary-actions"} data-above={menuAbove}>
+            <TaskNoteButton task={task} onChoose={() => { setActionsOpen(false); setCalendarOpen(false); }} />
+            <button
+              type="button"
+              className="row-delete-btn"
+              aria-label="Delete task"
+              title="Delete task"
+              onClick={() => {
+                setActionsOpen(false);
+                setCalendarOpen(false);
+                setConfirmDeleteOpen(true);
+              }}
+            >
+              <TrashIcon /><span>Delete</span>
+            </button>
+            <button
+              type="button"
+              className={`star ${task.starred ? "on" : ""}`}
+              aria-label={task.starred ? "Unstar" : "Star"}
+              onClick={() => { updateTask(task.id, { starred: !task.starred }); setActionsOpen(false); }}
+            >
+              <StarIcon /><span>{task.starred ? "Unstar" : "Star"}</span>
+            </button>
+          </div>
 
           {calendarOpen && (
             <CalendarPopover

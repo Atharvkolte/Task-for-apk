@@ -47,6 +47,8 @@
   color: var(--muted);
 }
 
+.task-summary { display:contents }
+
 .task-title {
   overflow-wrap: anywhere;
   flex: 1;
@@ -185,123 +187,98 @@
   fill: #f5b942;
 }
 
-.mobile-task-more, .mobile-task-menu { display: none; }
+.mobile-task-more,
+.row-actions :is(.task-note-btn,.row-delete-btn,.star) > span { display:none }
+.task-secondary-actions, .mobile-task-menu { display:contents }
+.row-actions .task-note-btn {
+  opacity:0;
+  width:28px;
+  height:28px;
+  transition:opacity .15s ease, background .15s ease;
+}
+.task-row:hover .task-note-btn,
+.task-row:focus-within .row-actions :is(.task-note-btn,.row-delete-btn,.row-cal-btn,.star) { opacity:1 }
 
-@media (max-width: 720px) {
-  .task-row {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
-    grid-template-areas: "check title" ". badges" ". actions";
-    gap: 4px 8px;
-    padding: 8px 4px;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .task-inline-input {
-    grid-area: title;
-    width: 100%;
-    font-size: 16px;
-  }
-
-  .task-row .task-check {
-    grid-area: check;
-    justify-self: center;
-    position: relative;
-    width: 36px;
-    height: 44px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    display: grid;
-    place-items: center;
-    transform: none;
-  }
-
-  .task-row .task-check::before {
-    content: "";
-    width: 20px;
-    height: 20px;
-    border: 1.5px solid var(--muted);
-    border-radius: 50%;
-    box-sizing: border-box;
-  }
-
-  .task-row .task-check::after {
-    content: "";
-    position: absolute;
-    inset: -10px;
-  }
-
-  .task-row .task-check.checked-state::before {
-    background: var(--accent);
-    border-color: var(--accent);
-  }
+@media (max-width:720px) {
+  .task-row { gap:4px; padding:3px 0; min-height:50px }
+  .task-summary { display:block; flex:1; min-width:0; padding:4px 0 }
+  .task-title { display:block; padding:0; font-size:15px; line-height:1.35 }
+  .task-inline-input { width:100%; font-size:16px; padding:5px }
+  .task-row .task-check,
   .task-row .task-check.checked-state {
-    background: transparent;
+    position:relative;
+    width:44px;
+    height:44px;
+    margin:0 0 0 -8px;
+    padding:0;
+    border:0;
+    background:transparent;
+    display:grid;
+    place-items:center;
+    transform:none;
+  }
+  .task-row .task-check::before {
+    content:"";
+    grid-area:1/1;
+    width:21px;
+    height:21px;
+    border:1.5px solid var(--muted);
+    border-radius:50%;
+    box-sizing:border-box;
+  }
+  .task-row .task-check.checked-state::before {
+    background:var(--accent);
+    border-color:var(--accent);
   }
   .task-row .task-check svg {
-    position: absolute;
-    color: var(--on-accent);
+    grid-area:1/1;
+    position:relative;
+    width:16px;
+    height:16px;
+    color:var(--on-accent);
   }
-
-  .task-title {
-    grid-area: title;
-    overflow-wrap: anywhere;
-    padding: 4px 0;
-  }
-
-  .badges {
-    grid-area: badges;
-    flex-wrap: wrap;
-    padding: 0 4px;
-  }
-
-  .badges:empty {
-    display: none;
-  }
-
-  .row-actions {
-    grid-area: actions;
-    justify-self: end;
-    gap: 4px;
-  }
-
+  .task-row .badges { flex-wrap:wrap; gap:3px 9px; font-size:12px; margin-top:3px; line-height:1.25 }
+  .task-row .badges:empty { display:none }
+  .task-row .badge { gap:3px }
+  .row-actions { gap:0; margin-right:-6px }
   .row-cal-btn, .mobile-task-more {
-    opacity: 1;
-    width: 44px;
-    height: 44px;
+    display:grid;
+    place-items:center;
+    opacity:1;
+    width:42px;
+    height:44px;
   }
-
-  .row-actions .row-delete-btn, .row-actions .star { display: none; }
-  .mobile-task-more {
-    display: grid;
-    place-items: center;
-    color: var(--muted);
-    font-size: 24px;
-    border-radius: 8px;
-  }
+  .mobile-task-more { color:var(--muted); font-size:22px; border-radius:8px }
+  .mobile-task-more[aria-expanded=true] { color:var(--accent); background:var(--accent-soft) }
+  .task-secondary-actions > button { display:none }
   .mobile-task-menu {
-    display: grid;
-    position: absolute;
-    top: 100%;
-    right: 0;
-    z-index: 10;
-    min-width: 130px;
-    padding: 4px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    box-shadow: 0 6px 20px #0004;
+    display:flex;
+    flex-direction:column;
+    position:absolute;
+    top:100%;
+    right:0;
+    z-index:15;
+    min-width:198px;
+    padding:4px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--surface);
+    box-shadow:0 6px 20px #0004;
   }
-  .mobile-task-menu button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px;
-    text-align: left;
+  .mobile-task-menu[data-above=true] { top:auto; bottom:100% }
+  .row-actions .mobile-task-menu > button {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:10px;
+    width:100%;
+    height:44px;
+    padding:8px 12px;
+    font-size:14px;
+    opacity:1;
+    transform:none;
   }
+  .mobile-task-menu > button > svg { width:18px; height:18px }
+  .row-actions .mobile-task-menu > button > span { display:inline }
+  .mobile-task-menu .row-delete-btn { order:1; color:var(--danger,#e46767) }
 }
