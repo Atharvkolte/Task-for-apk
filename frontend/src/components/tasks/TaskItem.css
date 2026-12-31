@@ -1,0 +1,284 @@
+/* One task row plus inline title edit, badges, calendar button, and star button. */
+.task {
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+
+.task[draggable="true"] .task-row {
+  cursor: grab;
+}
+
+.task[draggable="true"] .task-row:active {
+  cursor: grabbing;
+}
+
+.task.dragging {
+  opacity: 0.45;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+.task.open {
+  background: var(--surface);
+  border-radius: 10px;
+  border-bottom-color: transparent;
+  margin: 4px 0;
+}
+
+.task-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 8px;
+  cursor: pointer;
+}
+
+.task-row .check.checked-state {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+}
+
+.completed .task-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.task-summary { display:contents }
+
+.task-title {
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  border-radius: 5px;
+  cursor: text;
+}
+
+.task-title:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.task-inline-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--blue-text);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: inherit;
+  outline: none;
+}
+
+.badges {
+  display: flex;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.task-priority {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.badge.overdue {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.row-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.row-cal-btn {
+  color: var(--muted);
+  opacity: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.task-row:hover .row-cal-btn,
+.row-cal-btn.set,
+.row-cal-btn.open {
+  opacity: 1;
+}
+
+.row-cal-btn:hover,
+.row-cal-btn.open {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.row-cal-btn.set {
+  color: var(--blue-text);
+}
+
+.row-delete-btn {
+  color: var(--muted);
+  opacity: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.task-row:hover .row-delete-btn,
+.row-delete-btn:focus-visible {
+  opacity: 1;
+}
+
+.row-delete-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.star {
+  color: var(--muted);
+  opacity: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.task-row:hover .star,
+.star.on {
+  opacity: 1;
+}
+
+.star:hover {
+  transform: scale(1.15);
+}
+
+.star.on {
+  color: #f5b942;
+}
+
+.star.on svg {
+  fill: #f5b942;
+}
+
+.mobile-task-more,
+.row-actions :is(.task-note-btn,.row-delete-btn,.star) > span { display:none }
+.task-secondary-actions, .mobile-task-menu { display:contents }
+.row-actions .task-note-btn {
+  opacity:0;
+  width:28px;
+  height:28px;
+  transition:opacity .15s ease, background .15s ease;
+}
+.task-row:hover .task-note-btn,
+.task-row:focus-within .row-actions :is(.task-note-btn,.row-delete-btn,.row-cal-btn,.star) { opacity:1 }
+
+@media (max-width:720px) {
+  .task-row { gap:4px; padding:3px 0; min-height:50px }
+  .task-summary { display:block; flex:1; min-width:0; padding:4px 0 }
+  .task-title { display:block; padding:0; font-size:15px; line-height:1.35 }
+  .task-inline-input { width:100%; font-size:16px; padding:5px }
+  .task-row .task-check,
+  .task-row .task-check.checked-state {
+    position:relative;
+    width:44px;
+    height:44px;
+    margin:0 0 0 -8px;
+    padding:0;
+    border:0;
+    background:transparent;
+    display:grid;
+    place-items:center;
+    transform:none;
+  }
+  .task-row .task-check::before {
+    content:"";
+    grid-area:1/1;
+    width:21px;
+    height:21px;
+    border:1.5px solid var(--muted);
+    border-radius:50%;
+    box-sizing:border-box;
+  }
+  .task-row .task-check.checked-state::before {
+    background:var(--accent);
+    border-color:var(--accent);
+  }
+  .task-row .task-check svg {
+    grid-area:1/1;
+    position:relative;
+    width:16px;
+    height:16px;
+    color:var(--on-accent);
+  }
+  .task-row .badges { flex-wrap:wrap; gap:3px 9px; font-size:12px; margin-top:3px; line-height:1.25 }
+  .task-row .badges:empty { display:none }
+  .task-row .badge { gap:3px }
+  .row-actions { gap:0; margin-right:-6px }
+  .row-cal-btn, .mobile-task-more {
+    display:grid;
+    place-items:center;
+    opacity:1;
+    width:42px;
+    height:44px;
+  }
+  .mobile-task-more { color:var(--muted); font-size:22px; border-radius:8px }
+  .mobile-task-more[aria-expanded=true] { color:var(--accent); background:var(--accent-soft) }
+  .task-secondary-actions > button { display:none }
+  .mobile-task-menu {
+    display:flex;
+    flex-direction:column;
+    position:absolute;
+    top:100%;
+    right:0;
+    z-index:15;
+    min-width:198px;
+    padding:4px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--surface);
+    box-shadow:0 6px 20px #0004;
+  }
+  .mobile-task-menu[data-above=true] { top:auto; bottom:100% }
+  .row-actions .mobile-task-menu > button {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:10px;
+    width:100%;
+    height:44px;
+    padding:8px 12px;
+    font-size:14px;
+    opacity:1;
+    transform:none;
+  }
+  .mobile-task-menu > button > svg { width:18px; height:18px }
+  .row-actions .mobile-task-menu > button > span { display:inline }
+  .mobile-task-menu .row-delete-btn { order:1; color:var(--danger,#e46767) }
+}

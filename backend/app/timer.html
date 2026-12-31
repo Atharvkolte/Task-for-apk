@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taskly timer</title>
+<style>
+:root{color-scheme:light dark;font:15px system-ui;color:light-dark(#211e30,#f5f3ff)}
+body{margin:0;padding:18px;background:light-dark(#f7f6ff,#1c1a28);border-radius:18px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:light-dark(#615487,#c4b5fd)}
+h2{margin:16px 0 2px;font-size:18px;overflow-wrap:anywhere}
+output{display:block;font-size:clamp(30px,10vw,52px);font-weight:650;font-variant-numeric:tabular-nums}
+progress{display:block;width:100%;accent-color:#9978ef;height:12px;margin:10px 0}
+p{font-size:13px;margin:6px 0 15px}
+button{flex:1;padding:12px 8px;cursor:pointer;border-radius:12px;border:1px solid #9881dd75;background:transparent;color:inherit;font:600 14px system-ui}
+#primary{background:#6745c8;color:white}button:disabled{opacity:.55}
+</style>
+<body>
+<header><b>Taskly · Timer</b><span id="status">Connecting</span></header>
+<h2 id="name">Focus session</h2><output aria-live="off" id="clock">00:00:00</output>
+<progress aria-label="Session progress" id="bar" max="1" value="0"></progress>
+<p id="goal"></p><footer><button id="primary" disabled>Start</button><button id="finish" hidden>Finish</button><button id="refresh">Refresh</button></footer>
+<div role="status" id="message"></div>
+<script type="module">
+/* TASKLY_BRIDGE */
+const el=id=>document.getElementById(id);
+const app=window.tasklyBridge;
+let timer,received,busy=false;
+function tick(){
+  if(!timer)return;
+  const ms=timer.elapsed_ms+(timer.state==="running"?Math.max(0,Date.now()-received):0);
+  const seconds=Math.floor(ms/1000);
+  el("clock").textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,"0")).join(":");
+  el("bar").value=Math.min(1,seconds/Math.max(1,timer.target_seconds));
+}
+function render(data){
+  const next=data?.structuredContent??data;
+  if(!next?.habit_id || (timer && (timer.habit_id!==next.habit_id || next.version<timer.version)))return;
+  timer=next; received=next.server_ms || Date.now();
+  el("name").textContent=timer.name;
+  el("status").textContent=timer.state;
+  el("goal").textContent=(timer.state==="finished"?"Saved · ":"")+"Daily goal "+Math.round(timer.target_seconds/60*100)/100+" min"+(timer.day?" · "+timer.day:"");
+  el("primary").textContent=({running:"Pause",paused:"Resume",finished:"Start again",idle:"Start"})[timer.state];
+  el("finish").hidden=!["running","paused"].includes(timer.state);
+  el("primary").disabled=busy;
+  tick();
+}
+async function send(action){
+  if(busy||!timer)return;
+  busy=true;
+  document.querySelectorAll("button").forEach(b=>b.disabled=true);
+  const name=action?"control_timer":"show_timer",args={habit_id:timer.habit_id};
+  if(action)args.command={action,version:timer.version,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"};
+  try{
+    const result=await app.callServerTool({name,arguments:args});
+    if(result?.isError||!result?.structuredContent?.habit_id)throw Error();
+    render(result);
+    el("message").textContent="";
+  }catch{
+    el("message").textContent="Could not confirm timer. Refresh and check habit access.";
+  }finally{
+    busy=false;
+    document.querySelectorAll("button").forEach(b=>b.disabled=false);
+  }
+}
+el("primary").onclick=()=>send(({running:"pause",paused:"resume"})[timer.state]||"start");
+el("finish").onclick=()=>send("finish");
+el("refresh").onclick=()=>send();
+app.ontoolresult=render;
+app.connect().catch(()=>{
+  el("message").textContent="Unable to connect to ChatGPT. Reopen Taskly to refresh.";
+});
+setInterval(tick,500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)send()});
+setInterval(()=>{if(!document.hidden&&timer&&timer.state!=="finished")send()},15000);
+</script></body></html>
