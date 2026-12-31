@@ -71,7 +71,7 @@ export function useSharedTimers(enabled) {
   return { rows, change, busy, error, refresh, signedIn: Boolean(user) };
 }
 
-export function SharedTimer({ timer, controls }) {
+export function SharedTimer({ timer, controls, compact = false }) {
   const [, tick] = useState(0);
   const running = timer.state === "running";
   const active = running || timer.state === "paused";
@@ -84,6 +84,16 @@ export function SharedTimer({ timer, controls }) {
   const clock = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(n => String(n).padStart(2, "0")).join(":");
   const action = running ? "pause" : active ? "resume" : "start";
+  if (compact) {
+    const label = running ? "Pause" : active ? "Resume" : "Start";
+    return <button type="button" className={`habit-timer-btn${running ? " running" : ""}`}
+      disabled={controls.busy || !!controls.error}
+      aria-label={label + " timer for " + timer.name}
+      title={active ? label + " timer · Checkmark finishes and saves" : "Start stopwatch"}
+      onClick={() => controls.change(timer, action)}>
+      {running ? "⏸ " + clock : active ? "▶ " + clock : "▶ Start"}
+    </button>;
+  }
   return <div className="shared-timer" role="group" aria-label={timer.name + " shared timer"}>
     <span>{active ? clock : timer.state === "finished" ? "Saved " + clock : "Shared timer"}</span>
     {active && <progress aria-label="Session progress" max={Math.max(1, timer.target_seconds)} value={seconds} />}

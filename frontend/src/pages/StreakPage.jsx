@@ -46,12 +46,12 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
   } = useHabits();
   const { tasks } = useTasks();
   const controls = useSharedTimers(habits.some(h => h.type === "timer"));
-  function shared(habit) {
+  function shared(habit, compact = false) {
     const row = controls.rows[habit.id];
     if (habit.type !== "timer" || activeTimer?.habitId === habit.id) return null;
-    if (!row && controls.signedIn && !controls.error) return <small>Checking shared timer…</small>;
+    if (!row && controls.signedIn && !controls.error) return <small role="status" aria-label="Checking shared timer">{compact ? "…" : "Checking shared timer…"}</small>;
     if (!row || (controls.error && !navigator.onLine && !["running","paused"].includes(row.state))) return null;
-    return <SharedTimer timer={row} controls={controls} />;
+    return <SharedTimer timer={row} controls={controls} compact={compact} />;
   }
 
   const [viewMode, setViewMode] = useLocalStorage("streak.view", "grid");
@@ -348,7 +348,9 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
                 key={habit.id}
                 habit={habit}
                 activeTimer={activeTimer}
-                sharedTimer={shared(habit)}
+                sharedTimer={shared(habit, true)}
+                sharedActive={["running", "paused"].includes(controls.rows[habit.id]?.state)}
+                sharedDisabled={controls.busy || !!controls.error}
                 tickFeedback={feedbackMap[habit.id]}
                 onToggleTimer={handleToggleTimer}
                 onResetTimer={handleResetTimer}

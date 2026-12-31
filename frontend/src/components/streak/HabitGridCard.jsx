@@ -24,6 +24,8 @@ export default function HabitGridCard({
   habit,
   activeTimer,
   sharedTimer,
+  sharedActive,
+  sharedDisabled,
   tickFeedback,
   onToggleTimer,
   onResetTimer,
@@ -101,7 +103,20 @@ export default function HabitGridCard({
           </div>
 
           {/* 1-tap Check / Stepper / Stopwatch */}
-          {(habit.type === "check" || sharedTimer) && (
+          {sharedTimer && (
+            <div className="habit-timer-controls">
+              {sharedTimer}
+              <button type="button"
+                className={`habit-tick-btn small ${todayProg.completed ? "checked" : ""}`}
+                disabled={sharedActive && sharedDisabled}
+                onClick={() => onTickHabit(habit)}
+                title={sharedActive ? "Finish & log timer session" : "Complete / show logged time"}
+                aria-label={sharedActive ? "Finish and save timer" : "Toggle timer goal"}>
+                <CheckIcon size={13} />
+              </button>
+            </div>
+          )}
+          {habit.type === "check" && (
             <button
               type="button"
               className={`habit-tick-btn ${todayProg.completed ? "checked" : ""}`}
@@ -184,7 +199,6 @@ export default function HabitGridCard({
         </div>
       </div>
 
-      {sharedTimer}
       {/* Live Progress Summary + Dynamic Color Bar for Count & Timer */}
       {habit.type !== "check" && (
         <div className="habit-progress-block">
