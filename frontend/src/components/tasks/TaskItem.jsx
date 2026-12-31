@@ -11,7 +11,7 @@ import { isOverdue, formatDate } from "../../utils/date.js";
 import { formatTimeRange } from "../calendar/calendarUtils.js";
 import "./TaskItem.css";
 
-export default function TaskItem({ task }) {
+export default function TaskItem({ task, handle }) {
   const { toggleTask, updateTask } = useTasks();
   const [open, setOpen] = useState(false);
   const [titleDraft, setTitleDraft] = useState(task.title || "");
@@ -75,6 +75,7 @@ export default function TaskItem({ task }) {
 
   const handleDragStart = (e) => {
     setDragging(true);
+    e.dataTransfer.setData("application/x-taskly-task", String(task.id));
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData(
       "text/plain",
@@ -107,6 +108,7 @@ export default function TaskItem({ task }) {
           }
         }}
       >
+        {handle}
         <TaskCheckButton checked={task.completed} onToggle={() => toggleTask(task.id)} />
 
         <div className="task-summary">

@@ -2,7 +2,8 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 
 const native = Capacitor.getPlatform() === "android";
 const vault = registerPlugin("SessionVault");
-const base = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
+const androidBase = native && import.meta.env.VITE_ANDROID_API_BASE_URL;
+const base = (androidBase || import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 export const cloudTest = import.meta.env.VITE_TEST_WORKSPACE === "true";
 
 export class ApiError extends Error {

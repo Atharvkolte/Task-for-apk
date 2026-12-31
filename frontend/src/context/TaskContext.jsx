@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { TasklyWidget } from "../api/widgetPlugin.js";
 import { useAccount } from "./AuthContext.jsx";
 import { resolveWidgetListId } from "../api/widgetList.js";
 import { taskFromApi, taskToApi } from "../api/normalize.js";
 import { todayISO } from "../utils/date.js";
+import { movePositions, taskOrder } from "../utils/taskOrder.js";
 
 const TaskContext = createContext(null);
 export const useTasks = () => useContext(TaskContext);
@@ -14,7 +15,8 @@ const listFromApi = (list) => ({ id: list.id, name: list.name, position: list.po
 export function TaskProvider({ children }) {
   const { services, user } = useAccount();
   const { todoAPI } = services;
-  const [tasks, setTasks] = useState([]);
+  const [records, setTasks] = useState([]);
+  const tasks = useMemo(() => [...records].sort(taskOrder), [records]);
   const [completionCount, setCompletionCount] = useState(0);
   const [lists, setLists] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -118,6 +120,23 @@ export function TaskProvider({ children }) {
       repeat: data.repeat && data.repeat !== "none" ? data.repeat : null,
     });
     return report(() => todoAPI.createTask(payload), (row) => setTasks((all) => [...all, taskFromApi(row)]));
+  };
+
+  const orderQueue = useRef(Promise.resolve());
+  const moveTask = (id, target) => {
+    const positions = movePositions(tasks, id, target);
+    if (!positions.size) return;
+    setTasks(all => all.map(row => positions.has(row.id)
+      ? { ...row, position: positions.get(row.id) } : row));
+    orderQueue.current = orderQueue.current.then(() =>
+      report(async () => {
+        try {
+          await todoAPI.reorderTasks(positions);
+        } catch (error) {
+          await refresh();
+          throw error;
+        }
+      }));
   };
 
   const updateTask = (id, changes) => {
@@ -285,7 +304,7 @@ export function TaskProvider({ children }) {
   return (
     <TaskContext.Provider value={{
       tasks, lists, loading, error, refresh, completionCount,
-      addTask, updateTask, deleteTask, deleteCompletedTasks, toggleTask,
+      addTask, moveTask, updateTask, deleteTask, deleteCompletedTasks, toggleTask,
       addSubtask, toggleSubtask, addList, updateList, deleteList, toggleListCompletion,
     }}>
       {children}

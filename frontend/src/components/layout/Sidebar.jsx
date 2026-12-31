@@ -1,3 +1,5 @@
+import { SidebarPin } from "./SidebarMode.jsx";
+import { ListTarget } from "../tasks/TaskDragArea.jsx";
 import SourceNote from "../notes/SourceNote.jsx";
 import { useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
@@ -67,15 +69,18 @@ export default function Sidebar({
       )}
 
       <aside inert={isOpen ? undefined : ""} className={`sidebar ${isOpen ? "" : "closed"}`}>
-        <button
-          className="create-btn"
-          onClick={() => {
-            onCreate();
-            maybeCloseDrawer();
-          }}
-        >
-          <PlusIcon /> Create
-        </button>
+        <div className="sidebar-actions">
+          <button
+            className="create-btn"
+            onClick={() => {
+              onCreate();
+              maybeCloseDrawer();
+            }}
+          >
+            <PlusIcon /> Create
+          </button>
+          <SidebarPin />
+        </div>
 
         <button
           className={`nav-item ${view === "all" ? "active" : ""}`}
@@ -116,7 +121,7 @@ export default function Sidebar({
               const canDelete = lists.length > 1;
 
               return (
-                <div
+                <ListTarget listId={l.id} disabled={!open || !isOpen}
                   key={l.id}
                   role="checkbox"
                   aria-checked={checked}
@@ -152,7 +157,7 @@ export default function Sidebar({
                       <TrashIcon />
                     </button>
                   )}
-                </div>
+                </ListTarget>
               );
             })}
             <button className="nav-item" onClick={() => setCreatingList(true)}>

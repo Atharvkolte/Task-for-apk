@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
 import { ChevronIcon } from "../common/Icons.jsx";
-import TaskItem from "./TaskItem.jsx";
+import OrderedTasks from "./OrderedTasks.jsx";
 import QuickAddTask from "./QuickAddTask.jsx";
 import "./TaskList.css";
 
-export default function TaskList({ tasks, completedOnly, defaultDate, listId = "my-tasks" }) {
+export default function TaskList({ tasks, completedOnly, byDate, defaultDate, listId = "my-tasks" }) {
   const { deleteCompletedTasks } = useTasks();
   const [showCompleted, setShowCompleted] = useState(false);
 
@@ -13,8 +13,15 @@ export default function TaskList({ tasks, completedOnly, defaultDate, listId = "
   const done = tasks.filter((t) => t.completed);
 
   if (completedOnly) return done.length
-    ? done.map(t => <TaskItem key={t.id} task={t} />)
+    ? <OrderedTasks rows={done} />
     : <p>No completed tasks yet.</p>;
+
+  const groups = new Map();
+  for (const task of open) {
+    const key = byDate ? task.dueDate : "open";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(task);
+  }
 
   const handleDeleteCompleted = (e) => {
     e.stopPropagation();
@@ -27,7 +34,8 @@ export default function TaskList({ tasks, completedOnly, defaultDate, listId = "
       {!tasks.length ? (
         <p className="empty">Nothing here yet. Add a task below.</p>
       ) : (
-        open.map((t) => <TaskItem key={t.id} task={t} />)
+        Array.from(groups, ([date, rows]) =>
+          <OrderedTasks key={date} rows={rows} />)
       )}
 
       <QuickAddTask defaultDate={defaultDate} listId={listId} />
@@ -59,9 +67,7 @@ export default function TaskList({ tasks, completedOnly, defaultDate, listId = "
 
           <div className={`completed-collapse ${showCompleted ? "open" : ""}`}>
             <div className="completed-inner">
-              {done.map((t) => (
-                <TaskItem key={t.id} task={t} />
-              ))}
+              <OrderedTasks rows={done} />
             </div>
           </div>
         </div>

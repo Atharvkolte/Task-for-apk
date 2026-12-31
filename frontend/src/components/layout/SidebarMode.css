@@ -1,0 +1,36 @@
+.sidebar-actions { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px }
+.sidebar-actions .create-btn { margin-bottom:0 }
+.sidebar-pin, .notes aside .note-side-head .sidebar-pin {
+  display:grid; place-items:center; flex:none; width:32px; height:32px;
+  padding:0; color:var(--muted); border-radius:8px;
+}
+.sidebar-pin:is(:hover,:focus-visible) { color:var(--text); background:var(--hover) }
+.note-side-head .sidebar-pin { margin-left:auto }
+.app-body[data-floating=true] { position:relative }
+.app-body[data-floating=true] :is(.sidebar:not(.closed),.notes aside) {
+  position:absolute;
+  inset:8px auto 8px 8px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:0 10px 32px #0003, 0 2px 6px #0002;
+  max-width:calc(100% - 24px);
+}
+.app-body[data-floating=true] .sidebar.closed { display:none }
+@media(min-width:721px) {
+  .app-body[data-floating=true] :is(.sidebar,.notes aside) { z-index:80 }
+  .app-body[data-floating=true] .sidebar { width:272px }
+}
+@media(max-width:720px) {
+  .sidebar-pin,.notes aside .note-side-head .sidebar-pin { width:40px; height:40px }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-body[data-floating=true] :is(.sidebar:not(.closed), .notes[data-drawer=true] aside),
+  .app-body[data-floating=false] .notes[data-drawer=true] aside {
+    animation: sidebar-enter 190ms cubic-bezier(.2,.75,.25,1);
+  }
+  @keyframes sidebar-enter {
+    from { opacity: 0; translate: -16px 0; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}

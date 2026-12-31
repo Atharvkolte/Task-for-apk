@@ -1,3 +1,4 @@
+import { SidebarPin } from "../components/layout/SidebarMode.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAccount } from "../context/AuthContext.jsx";
 import { useTasks } from "../context/TaskContext.jsx";
@@ -6,6 +7,8 @@ import ConfirmDialog from "../components/common/ConfirmDialog.jsx";
 import { forgetVersions, checkpoint, versions, templates, templateBody } from "./noteExtras.js";
 import { markdown, printNote, saveFile } from "./noteFiles.js";
 import { prefix, documentBody, canMove, inspectBody, orderPages, remapLinks } from "./noteTools.js";
+import { TrashIcon } from "../components/common/Icons.jsx";
+import NotesSidebar from "./NotesSidebar.jsx";
 import "./NotesPage.css";
 
 const NoteEditor = lazy(() => import("./NoteEditor.jsx"));
@@ -13,6 +16,7 @@ const label = page => page.title.trim() || "Untitled";
 const icons = ["📄", "📚", "💡", "🎯", "🌱", "📝", "💻", "⭐", "🎨", "📌"];
 
 export default function NotesPage({sidebarOpen = true, isMobile = false, setSidebarOpen = () => {}}) {
+  const [deleteId, setDeleteId] = useState(null);
   const [purge, setPurge] = useState(null);
   const [purging, setPurging] = useState(false);
   const [confirmError, setConfirmError] = useState("");
@@ -306,12 +310,14 @@ export default function NotesPage({sidebarOpen = true, isMobile = false, setSide
       {p.icon} {label(p)}
     </button>;
   }
+  const deleting = index.get(deleteId);
   function remove() {
-    menu.current.open = false;
+    setDeleteId(null);
+    if (!deleting) return;
+    update(deleting.id, null);
+    if (deleting.id !== current?.id) return;
     setFocus(false);
-    if (!window.confirm('Move “' + label(current) + '” to Trash? Subpages stay in My pages. Linked tasks will be unlinked.')) return;
-    update(current.id, null);
-    select(current.parent_id);
+    select(deleting.parent_id);
     window.history.replaceState(window.history.state, "", "/app/notes");
     setBrowse(true);
   }
@@ -333,13 +339,15 @@ export default function NotesPage({sidebarOpen = true, isMobile = false, setSide
             delete event.currentTarget.dataset.drop;
             drop(event, before ? parent : p.id, before ? p.id : null);
           }}
-          data-active={current?.id === p.id} style={{paddingLeft: Math.min(depth, 7) * 13}}>
+          data-active={current?.id === p.id} style={{paddingLeft: "min(" + Math.min(depth, 7) * 13 + "px, 20%)"}}>
           <button disabled={!children.has(p.id)} aria-label={"Toggle " + label(p)}
             aria-expanded={!collapsed[p.id]} onClick={() => collapse({...collapsed, [p.id]: !collapsed[p.id]})}>
             {children.has(p.id) ? collapsed[p.id] ? "▸" : "▾" : "·"}
           </button>
           <button className="note-name" onClick={() => open(p.id)}>{p.icon} {label(p)}</button>
           <button aria-label={"Add subpage to " + label(p)} onClick={() => p === current && editorRef.current ? editorRef.current.subpage() : create(p.id)}>＋</button>
+          <button className="note-delete" title="Move to Trash" aria-label={"Move " + label(p) + " to Trash"}
+            onClick={() => setDeleteId(p.id)}><TrashIcon /></button>
         </div>
         {!collapsed[p.id] && tree(p.id, depth + 1)}
       </div>
@@ -395,8 +403,8 @@ export default function NotesPage({sidebarOpen = true, isMobile = false, setSide
     <section className="notes" data-focus={focus && !!current} data-drawer={sidebarOpen && !focus}>
       {notice && <div className="note-toast" role="status">{notice}</div>}
       {isMobile && sidebarOpen && !focus && <button className="note-shade" aria-label="Dismiss pages" onClick={() => setSidebarOpen(false)} />}
-      <aside aria-label="Notes sidebar">
-        <div className="note-side-head"><h2>Notes</h2>
+      <NotesSidebar key={isMobile ? "mobile" : "desktop"} mobile={isMobile}>
+        <div className="note-side-head"><h2>Notes</h2><SidebarPin />
           <button aria-label="Close notes sidebar" onClick={() => setSidebarOpen(false)}>«</button>
         </div>
         <button className="note-new" onClick={() => create()}>＋ New page</button>
@@ -444,7 +452,7 @@ export default function NotesPage({sidebarOpen = true, isMobile = false, setSide
             onClick={() => {setConfirmError(""); setPurge(trash.map(({id,trash_id}) => ({id,trash_id})));}}>Empty Trash</button>}
         </details>
         {!pages.length && <p>Create your first page to start writing.</p>}
-      </aside>
+      </NotesSidebar>
       <article inert={isMobile && sidebarOpen && !focus ? "" : undefined}>
         <header>
           <button onClick={() => { setFocus(false); setBrowse(true); }}>My pages</button>
@@ -490,7 +498,7 @@ export default function NotesPage({sidebarOpen = true, isMobile = false, setSide
                   <button disabled={at <= 0} onClick={() => move(current.id, parentId, siblings[at-1].id)}>↑ Move up</button>
                   <button disabled={at >= siblings.length-1} onClick={() => move(current.id, parentId, siblings[at+2]?.id)}>↓ Move down</button>
                 </div>
-                <button onClick={remove}>Move to Trash</button>
+                <button onClick={() => { menu.current.open = false; setDeleteId(current.id); }}>Move to Trash</button>
                 <small>Created {new Date(current.created_at).toLocaleString()}</small>
                 <small>Edited {new Date(current.updated_at || current.created_at).toLocaleString()}</small>
               </div>
@@ -548,6 +556,9 @@ export default function NotesPage({sidebarOpen = true, isMobile = false, setSide
         </div>}
       </article>
     </section>
+    {deleting && <ConfirmDialog open title="Move page to Trash?" confirmLabel="Move to Trash"
+      message={'“' + label(deleting) + '” will move to Trash. Subpages stay in My pages. Linked tasks will be unlinked.'}
+      onConfirm={remove} onCancel={() => setDeleteId(null)} />}
     {purge && <ConfirmDialog open title="Empty Trash?" confirmLabel="Delete permanently"
       message={"Are you sure you want to permanently delete " + purge.length + (purge.length === 1 ? " page" : " pages") + " and their attachments? This cannot be undone."}
       onConfirm={emptyTrash} onCancel={() => {if (!purging) setPurge(null);}} busy={purging}>

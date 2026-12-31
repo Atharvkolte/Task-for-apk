@@ -1,6 +1,6 @@
 import * as guestDatabase from "./database.js";
 
-export function localServices({ readAll, removeRecord, writeRecord, commitPageGroup, defaultId, sync }) {
+export function localServices({ readAll, removeRecord, writeRecord, saveTaskOrder, commitPageGroup, defaultId, sync }) {
   const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const now = () => new Date().toISOString();
 
@@ -47,6 +47,15 @@ export function localServices({ readAll, removeRecord, writeRecord, commitPageGr
       const task = { id: id(), description: "", completed: false, starred: false, reminded: false, repeat: null, subtasks: [], ...body, created_at: now(), updated_at: now() };
       await writeRecord("tasks", task);
       return task;
+    },
+    async reorderTasks(positions) {
+      if (saveTaskOrder) return saveTaskOrder(positions, now());
+      const rows = await readAll("tasks");
+      for (const row of rows) {
+        if (positions.has(row.id)) {
+          await writeRecord("tasks", { ...row, position: positions.get(row.id), updated_at: now() });
+        }
+      }
     },
     async updateTask(taskId, body) {
       const task = (await readAll("tasks")).find((item) => item.id === taskId);

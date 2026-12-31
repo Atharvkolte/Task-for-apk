@@ -1,5 +1,5 @@
 .notes { display:flex; width:100%; min-height:0 }
-.notes aside { width:260px; background:var(--side); border-right:1px solid var(--line); padding:20px 14px; overflow:auto }
+.notes aside { background:var(--side); border-right:1px solid var(--line); padding:20px 14px; overflow:auto }
 .notes h2 { margin:0 0 18px }
 .notes h3 { margin:28px 6px 10px; font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted) }
 .notes button { border-radius:8px; padding:9px; min-height:38px }
@@ -92,7 +92,7 @@
 /* Keep the directory scroll independent from the editor and Trash. */
 .notes { position:relative }
 .notes[data-focus=true] { position:fixed }
-.notes aside { display:flex; flex-direction:column; flex:none; width:clamp(235px,21vw,320px); min-height:0; overflow:hidden; padding:12px 10px 8px; gap:7px }
+.notes aside { display:flex; flex-direction:column; flex:none; position:relative; min-height:0; overflow:hidden; padding:12px 14px 8px 10px; gap:7px }
 .notes[data-drawer=false] aside { display:none }
 .note-side-head { display:flex; justify-content:space-between; align-items:center; padding-inline:5px }
 .notes .note-side-head h2 { margin:0; font-size:18px }
@@ -113,7 +113,7 @@
 .note-empty { max-width:440px; padding:20px }
 .note-empty p { line-height:1.6; color:var(--muted) }
 @media(max-width:720px) {
-  .notes aside { position:absolute; inset:0 auto 0 0; width:min(86vw,330px); z-index:21; box-shadow:8px 0 32px #0003; padding-bottom:max(10px,env(safe-area-inset-bottom)) }
+  .notes aside { position:absolute; inset:0 auto 0 0; padding-right:21px; z-index:21; box-shadow:8px 0 32px #0003; padding-bottom:max(10px,env(safe-area-inset-bottom)) }
   .notes .note-shade { position:absolute; inset:0; width:100%; height:100%; border-radius:0; background:#090b1480; z-index:20 }
   .notes .note-shade:hover { background:#090b1480 }
   .notes aside button,.notes aside summary { min-height:36px }
@@ -131,4 +131,32 @@
   .note-expand svg { display:block }
   .notes .note-paper { gap:7px; padding:16px 14px 48px 20px }
   .notes .note-paper > select { font-size:28px }
+}
+
+.note-resizer {
+  position:absolute;
+  inset:0 0 0 auto;
+  width:12px;
+  cursor:col-resize;
+  touch-action:none;
+  user-select:none;
+  display:grid;
+  place-items:center;
+}
+.note-resizer::after {
+  content:"";
+  width:3px;
+  height:42px;
+  border-radius:4px;
+  background:var(--muted);
+  opacity:.5;
+}
+.note-resizer:is(:hover,:focus-visible,:active)::after { background:var(--accent); opacity:1 }
+.note-resizer:active { background:var(--accent-soft) }
+.note-row .note-delete { display:grid; place-items:center }
+.note-delete svg { width:15px; height:15px }
+.notes .note-row .note-delete:is(:hover,:focus-visible) { color:var(--danger,#ed6868); background:#ee505019 }
+@media(max-width:720px) {
+  .note-resizer { width:20px }
+  .note-delete svg { width:17px; height:17px }
 }

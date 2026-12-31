@@ -17,6 +17,8 @@ export function testWorkspace(owner, expire) {
     updateList: (id, data) => api("/lists/" + id, "PATCH", data),
     deleteList: id => api("/lists/" + id, "DELETE"),
     getTasks: () => api("/tasks"),
+    reorderTasks: positions => Promise.all(Array.from(positions, ([id, position]) =>
+      api(task(id), "PATCH", { position }))),
     createTask: data => api("/tasks", "POST", data),
     updateTask: (id, data) => api(task(id), "PATCH", data),
     deleteTask: id => api(task(id), "DELETE"),

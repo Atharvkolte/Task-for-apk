@@ -41,6 +41,29 @@
   text-overflow: ellipsis;
 }
 
+/* List actions share the row height instead of adding to its padding. */
+.sidebar .lists-inner .nav-item {
+  min-height: 34px;
+  padding: 2px 10px 2px 12px;
+  gap: 9px;
+  border-radius: 8px;
+}
+.sidebar .lists-inner .tickbox { width: 16px; height: 16px; border-radius: 4px; }
+.sidebar .lists-inner :is(.source-note.compact, .list-delete-btn) {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+.sidebar .lists-inner .list-delete-btn { margin-left: -6px; }
+.sidebar .lists-inner :is(.source-note.compact, .list-delete-btn) svg { width: 16px; height: 16px; }
+@media (max-width: 720px), (pointer: coarse) {
+  .sidebar .lists-inner .nav-item { min-height: 44px; }
+  .sidebar .lists-inner :is(.source-note.compact, .list-delete-btn) { width: 36px; height: 38px; }
+  .sidebar .lists-inner .list-delete-btn { opacity: 1; pointer-events: auto; }
+}
+
 /* Interactive Tickbox with Pop Animation */
 .tickbox {
   width: 18px; height: 18px; border-radius: 5px;
@@ -97,7 +120,7 @@
   transform: scale(0.92);
 }
 
-.section-head { display: flex; justify-content: space-between; align-items: center; padding: 22px 14px 6px; color: var(--muted); white-space: nowrap; }
+.section-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 12px 4px; color: var(--muted); white-space: nowrap; }
 .chev { color: var(--muted); display: grid; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 .chev.closed { transform: rotate(180deg); }
 

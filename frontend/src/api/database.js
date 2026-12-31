@@ -85,6 +85,21 @@ function createStore(prefix, DB_NAME) {
   }
 
   // Keep every page in a trash/restore group together, including on guest devices.
+  async function saveTaskOrder(positions, updated_at) {
+    const db = await openDatabase();
+    if (db) {
+      await db.executeSet(Array.from(positions, ([id, position]) => ({
+        statement: "UPDATE tasks SET data = json_set(data, '$.position', CAST(? AS INTEGER), '$.updated_at', ?) WHERE id = ?",
+        values: [position, updated_at, id],
+      })), true);
+      return;
+    }
+    const key = prefix + ".tasks";
+    const rows = JSON.parse(localStorage.getItem(key) || "[]");
+    localStorage.setItem(key, JSON.stringify(rows.map(row => positions.has(row.id)
+      ? { ...row, position: positions.get(row.id), updated_at } : row)));
+  }
+
   async function commitPageGroup(rows, taskId) {
     const db = await openDatabase();
     if (db) {
@@ -118,8 +133,8 @@ function createStore(prefix, DB_NAME) {
     await db.execute(`DELETE FROM ${table}`);
     for (const record of records) await writeRecord(table, record);
   }
-  return { readAll, writeRecord, removeRecord, commitPageGroup, replaceAll, openDatabase };
+  return { readAll, writeRecord, removeRecord, saveTaskOrder, commitPageGroup, replaceAll, openDatabase };
 }
 
 // Preserve original guest keys and Android database name across upgrades.
-export const { readAll, writeRecord, removeRecord, commitPageGroup, replaceAll } = createStore("taskly", "taskly_local");
+export const { readAll, writeRecord, removeRecord, saveTaskOrder, commitPageGroup, replaceAll } = createStore("taskly", "taskly_local");

@@ -1,3 +1,4 @@
+import { SidebarPin } from "../layout/SidebarMode.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useTasks } from "../../context/TaskContext.jsx";
 import { buildCalendarMonth, getTaskDateISO, iso, todayISO } from "../../utils/date.js";
@@ -90,16 +91,19 @@ export default function CalendarSidebar({
       )}
 
       <aside inert={isOpen ? undefined : ""} className={`sidebar cal-sidebar ${isOpen ? "" : "closed"}`}>
-        <button
-          type="button"
-          className="create-btn"
-          onClick={() => {
-            onCreateTask();
-            maybeCloseDrawer();
-          }}
-        >
-          <PlusIcon /> Create
-        </button>
+        <div className="sidebar-actions">
+          <button
+            type="button"
+            className="create-btn"
+            onClick={() => {
+              onCreateTask();
+              maybeCloseDrawer();
+            }}
+          >
+            <PlusIcon /> Create
+          </button>
+          <SidebarPin />
+        </div>
 
         {/* Google Calendar-style Mini Month Navigator */}
         <div className="mini-cal">

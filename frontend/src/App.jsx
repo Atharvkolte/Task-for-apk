@@ -3,6 +3,7 @@ import ConnectedApps from "./pages/Connections.jsx";
 import AccountControls from "./pages/AccountControls.jsx";
 import SyncPanel from "./sync/SyncPanel.jsx";
 import { useEffect, useState } from "react";
+import { SidebarBody } from "./components/layout/SidebarMode.jsx";
 import TopBar from "./components/layout/TopBar.jsx";
 import ChibiPet from "./components/ChibiPet.jsx";
 import { characters, defaultCharacter } from "./chibi.config.js";
@@ -103,8 +104,10 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch { /* Storage can be unavailable in private mode. */ }
   }, [theme]);
+  const [floating, setFloating] = useLocalStorage("taskly.sidebar.floating", false);
+  const hasSidebar = ["todo", "calendar", "notes"].includes(primaryTab(tab));
   const [sidebarOpen, setSidebarOpen] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(min-width: 721px)").matches : true
+    !floating && (typeof window === "undefined" || window.matchMedia("(min-width: 721px)").matches)
   );
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia(MOBILE_MEDIA_QUERY).matches : false
@@ -112,13 +115,13 @@ export default function App() {
   const alerts = useReminders();
 
   useEffect(() => {
-    if (isMobile) setSidebarOpen(false);
+    if (isMobile || floating) setSidebarOpen(false);
   }, [tab, isMobile]);
 
   useEffect(() => {
     if (isMobile && sidebarOpen) document.querySelector(".sidebar button, .notes aside button")?.focus();
     function escape(event) {
-      if (event.key === "Escape" && isMobile && sidebarOpen && !document.querySelector('[class*="modal-backdrop"], .overlay')) {
+      if (event.key === "Escape" && (isMobile || floating) && sidebarOpen && !document.querySelector('[class*="modal-backdrop"], .overlay')) {
         setSidebarOpen(false);
         document.querySelector('[aria-label="Toggle sidebar"]')?.focus();
       }
@@ -136,19 +139,18 @@ export default function App() {
       delete window.tasklyBack;
       document.removeEventListener("keydown", escape);
     };
-  }, [isMobile, sidebarOpen]);
+  }, [isMobile, sidebarOpen, floating]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
     const updateMatch = () => {
       setIsMobile(mq.matches);
-      setSidebarOpen(!mq.matches);
+      setSidebarOpen(!mq.matches && !floating);
     };
-    updateMatch();
     mq.addEventListener("change", updateMatch);
     return () => mq.removeEventListener("change", updateMatch);
-  }, []);
+  }, [floating]);
 
   if (tasksLoading || habitsLoading) {
     return <div>Loading your workspace...</div>;
@@ -191,7 +193,8 @@ export default function App() {
         ))}
       </nav>
       {chibi && <ChibiPet chibi={chibi} timerActive={Boolean(activeTimer)} />}
-      <div className="app-body">
+      <SidebarBody enabled={hasSidebar} floating={floating} mobile={isMobile}
+        open={sidebarOpen} setOpen={setSidebarOpen} toggle={() => setFloating(value => !value)}>
         {primaryTab(tab) === "todo" ? (
           <TodoPage
             sidebarOpen={sidebarOpen}
@@ -212,7 +215,7 @@ export default function App() {
         ) : (
           <StreakPage activeTimer={activeTimer} setActiveTimer={setActiveTimer} />
         )}
-      </div>
+      </SidebarBody>
 
     </div>
   );
