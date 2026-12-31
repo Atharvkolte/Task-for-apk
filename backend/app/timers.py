@@ -23,6 +23,10 @@ class Command(Input):
     timezone: Zone = "UTC"
 
 
+class WebCommand(Command):
+    action: Literal["start", "pause", "resume", "finish", "reset"]
+
+
 def elapsed(row, now):
     if not row:
         return 0
@@ -36,7 +40,7 @@ def elapsed(row, now):
 def snapshot(habit, row, now):
     state = (
         "idle"
-        if not row
+        if not row or (row.finished and row.elapsed_ms == 0)
         else "finished"
         if row.finished
         else "running"
@@ -69,8 +73,8 @@ async def timer(store, habit_id, command=None):
     allowed = {
         "idle": {"start"},
         "finished": {"start"},
-        "running": {"pause", "finish"},
-        "paused": {"resume", "finish"},
+        "running": {"pause", "finish", "reset"},
+        "paused": {"resume", "finish", "reset"},
     }
     if current["version"] != command.version or action not in allowed[current["state"]]:
         raise HTTPException(409, "Refresh the timer first")
@@ -84,6 +88,11 @@ async def timer(store, habit_id, command=None):
         row.finished = False
     elif action == "resume":
         row.started_at = now
+    elif action == "reset":
+        # Retain the row and version so stale clients cannot finish this session.
+        row.started_at = None
+        row.elapsed_ms = 0
+        row.finished = True
     else:
         row.elapsed_ms = current["elapsed_ms"]
         row.started_at = None
@@ -113,7 +122,7 @@ async def timers(user: Account, db: Database):
 
 
 @router.post("/{habit_id}")
-async def change(habit_id: UUID, body: Command, user: Account, db: Database):
+async def change(habit_id: UUID, body: WebCommand, user: Account, db: Database):
     store = Workspace(db, user.id)
     await store.lock()
     result = await timer(store, habit_id, body)

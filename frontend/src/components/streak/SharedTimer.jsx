@@ -58,6 +58,7 @@ export function useSharedTimers(enabled) {
       setRows(previous.current);
       setError("");
       if (action === "finish") services.sync?.();
+      return true;
     } catch (err) {
       if (id === generation.current) {
         setError(err.status === 409 ? "Timer changed on another device. Refresh before retrying." :

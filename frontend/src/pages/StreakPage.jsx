@@ -113,12 +113,16 @@ export default function StreakPage({ activeTimer, setActiveTimer }) {
     window.dispatchEvent(new CustomEvent("habit-progress", { detail: "timer" }));
   };
 
-  const handleResetTimer = (habit) => {
+  const handleResetTimer = async (habit) => {
     const todayStr = todayISO();
+    const timer = controls.rows[habit.id];
+    if (timer && shared(habit) && ["running", "paused"].includes(timer.state)) {
+      if (controls.error || !(await controls.change(timer, "reset"))) return;
+    }
     if (activeTimer && activeTimer.habitId === habit.id) {
       setActiveTimer(null);
     }
-    setHabitLog(habit.id, todayStr, 0);
+    if (!(await setHabitLog(habit.id, todayStr, 0))) return;
     showFeedback(habit.id, "↺ Timer reset to 0m");
   };
 

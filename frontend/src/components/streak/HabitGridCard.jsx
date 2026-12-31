@@ -106,6 +106,15 @@ export default function HabitGridCard({
           {sharedTimer && (
             <div className="habit-timer-controls">
               {sharedTimer}
+              {(sharedActive || todayProg.value > 0) && (
+                <button type="button" className="habit-reset-btn"
+                  disabled={sharedDisabled}
+                  onClick={() => onResetTimer(habit)}
+                  title="Reset timer & today's logged minutes"
+                  aria-label="Reset timer">
+                  ↺
+                </button>
+              )}
               <button type="button"
                 className={`habit-tick-btn small ${todayProg.completed ? "checked" : ""}`}
                 disabled={sharedActive && sharedDisabled}
